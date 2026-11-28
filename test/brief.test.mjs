@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, buildPrompt, checkBrief, parseBrief, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal } from '../src/brief.js';
+import { AREAS, buildPrompt, checkBrief, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
 
 const logs = [
   { date: '2026-11-23', type: 'strength', bodyArea: 'legs', title: 'Squats 5x5 heavy', minutes: 50, rpe: 9 },
@@ -26,7 +26,9 @@ const recoveryScenarios = [
 ];
 for (const scenario of recoveryScenarios) {
   test(`recovery facts: ${scenario.name}`, () => {
-    assert.deepEqual(recoveryFacts(scenario.logs, scenario.checkIn, today), {
+    const { weekGaps, ...facts } = recoveryFacts(scenario.logs, scenario.checkIn, today);
+    assert.ok(Array.isArray(weekGaps)); // weekGaps has its own tests below
+    assert.deepEqual(facts, {
       avoidAreas: scenario.avoid, readiness: scenario.readiness, freshAreas: scenario.fresh,
       suggestedIntensity: { low: 'rest or easy 15-20 min (walk, mobility)', moderate: 'easy to moderate 20-40 min, RPE 4-6', high: 'normal training, RPE 6-8' }[scenario.readiness],
     });
@@ -304,4 +306,55 @@ test('Today variety keeps low and high readiness and full-body recovery constrai
     assert.equal(checkBrief({ ...brief, today: valid }, facts, today).today, valid);
     assert.equal(checkBrief({ ...brief, today: invalid }, facts, today).today, baseToday(facts));
   }
+});
+
+// Sample week ending Saturday 2026-11-28: push Wed, easy run Thu, heavy legs Fri.
+const saturday = '2026-11-28';
+const sampleWeek = [
+  { date: '2026-11-25', type: 'strength', bodyArea: 'upper push', minutes: 45, rpe: 8 },
+  { date: '2026-11-26', type: 'run', bodyArea: 'cardio', minutes: 30, rpe: 4 },
+  { date: '2026-11-27', type: 'strength', bodyArea: 'legs', minutes: 50, rpe: 9, title: 'Leg day · squats 5×5 heavy' },
+];
+
+test('week summary counts strength days, cardio minutes, untrained areas and recovery days', () => {
+  assert.deepEqual(weekSummary(sampleWeek, saturday), {
+    workouts: 3, strengthDays: 2, cardioMinutes: 30, gaps: ['upper pull', 'core'],
+    recovering: [{ area: 'legs', readyOn: '2026-11-29' }],
+  });
+  assert.equal(weekNext(weekSummary(sampleWeek, saturday), saturday),
+    'Next: train upper pull and core · 120 min of cardio to go · legs ready again tomorrow.');
+  // Two strength sessions on one day count once; a ride counts as cardio; full body covers every area.
+  const busy = [session('legs', saturday, 5), session('core', saturday, 5), { ...session('full body', '2026-11-26', 6) },
+    { date: '2026-11-25', type: 'ride', bodyArea: 'legs', minutes: 160, rpe: 5 }];
+  const summary = weekSummary(busy, saturday);
+  assert.deepEqual([summary.strengthDays, summary.cardioMinutes, summary.gaps, summary.recovering], [2, 160, [], []]);
+  assert.equal(weekNext(summary, saturday), 'On track this week. Keep it steady.');
+  // Logs older than 7 days or in the future are not part of the week.
+  assert.equal(weekSummary([session('legs', '2026-11-21'), session('legs', '2026-11-29')], saturday).workouts, 0);
+});
+
+test('weekNext names a weekday when an area is clear in two days, and lists three gaps with commas', () => {
+  const summary = weekSummary([session('upper push', saturday, 8)], saturday);
+  assert.equal(weekNext(summary, saturday), 'Next: train legs, upper pull and core · 150 min of cardio to go · 1 more strength day · upper push ready again Monday.');
+});
+
+test('today prefers an area not trained this week over one trained earlier in the week', () => {
+  const facts = recoveryFacts(sampleWeek, moderate, saturday);
+  assert.deepEqual(facts.weekGaps, ['upper pull', 'core']);
+  assert.match(checkBrief(brief, facts, saturday).today, /upper pull/);
+  assert.match(buildPrompt(sampleWeek, moderate, saturday), /"area":"upper pull"/);
+});
+
+test('I did this workout logs the shown plan as a valid workout for today', () => {
+  const facts = recoveryFacts(sampleWeek, moderate, saturday);
+  assert.deepEqual(plannedWorkout('30 min easy upper pull: band rows and seated rows, RPE 5.', facts, saturday), {
+    type: 'strength', bodyArea: 'upper pull', minutes: 30, rpe: 5, date: saturday, title: 'Upper pull · band rows and seated rows',
+  });
+  // Approved wording with a range takes its lower end and needs no exercise detail.
+  assert.deepEqual(plannedWorkout('Try 20-40 min of easy to moderate upper pull training, RPE 4-6.', facts, saturday),
+    { type: 'strength', bodyArea: 'upper pull', minutes: 20, rpe: 4, date: saturday, title: 'Upper pull' });
+  const rest = plannedWorkout('Rest, or try an easy 15-20 min walk or mobility.', recoveryFacts([], { ...moderate, sleep: 4 }, saturday), saturday);
+  assert.deepEqual(rest, { type: 'other', bodyArea: 'cardio', minutes: 15, rpe: 3, date: saturday, title: 'Easy walk or mobility' });
+  // Unreadable text falls back to the plan's own numbers.
+  assert.equal(plannedWorkout(undefined, facts, saturday).minutes, 20);
 });

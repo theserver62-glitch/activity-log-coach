@@ -58,14 +58,20 @@ function clean(value, limit) {
   return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit).trim() : '';
 }
 
-export function recoveryFacts(logs, checkIn, today = localDate()) {
-  if (!isDate(today)) throw new Error('A valid date is needed for today’s workout.');
-  const previous = new Date(`${today}T12:00:00`);
-  previous.setDate(previous.getDate() - 1);
-  const yesterday = localDate(previous);
-  // Logs have dates, not timestamps: the recovery window is today and yesterday.
-  const recent = logs.filter(log => (log.date === today || log.date === yesterday) && AREAS.includes(log.bodyArea));
-  const avoidAreas = AREAS.flatMap(area => {
+function addDays(date, days) {
+  const next = new Date(`${date}T12:00:00`);
+  next.setDate(next.getDate() + days);
+  return localDate(next);
+}
+
+// Logs have dates, not timestamps: the recovery window is today and yesterday.
+function recentPair(logs, today) {
+  const yesterday = addDays(today, -1);
+  return logs.filter(log => (log.date === today || log.date === yesterday) && AREAS.includes(log.bodyArea));
+}
+
+function hardAreas(recent) {
+  return AREAS.flatMap(area => {
     // One fact per area: cite the latest hard session, then the highest RPE on that date.
     const hard = recent.filter(log => log.bodyArea === area && Number(log.rpe) >= 8 && Number(log.rpe) <= 10)
       .sort((a, b) => b.date.localeCompare(a.date) || Number(b.rpe) - Number(a.rpe));
@@ -73,13 +79,59 @@ export function recoveryFacts(logs, checkIn, today = localDate()) {
       ...(clean(hard[0].title, 80) ? { title: clean(hard[0].title, 80) } : {}),
     }] : [];
   });
+}
+
+// Muscle areas with no session in the last 7 days; a full-body session covers them all.
+const MUSCLE_AREAS = Object.freeze(['legs', 'upper push', 'upper pull', 'core']);
+function weekGaps(week) {
+  return week.some(log => log.bodyArea === 'full body') ? [] : MUSCLE_AREAS.filter(area => !week.some(log => log.bodyArea === area));
+}
+
+export function recoveryFacts(logs, checkIn, today = localDate()) {
+  if (!isDate(today)) throw new Error('A valid date is needed for today’s workout.');
+  const recent = recentPair(logs, today);
+  const avoidAreas = hardAreas(recent);
   const readiness = checkIn.sleep < 6 || checkIn.soreness >= 7 || checkIn.energy === 'low'
     ? 'low'
     : checkIn.sleep >= 7 && checkIn.soreness <= 3 && checkIn.energy === 'high' && !avoidAreas.length ? 'high' : 'moderate';
   return {
     avoidAreas, readiness, suggestedIntensity: INTENSITY[readiness],
     freshAreas: AREAS.filter(area => !recent.some(log => log.bodyArea === area)),
+    weekGaps: weekGaps(recentWorkouts(logs, today)),
   };
+}
+
+// WHO guidance for adults: 150 min of moderate aerobic activity and 2 muscle-strengthening days a week.
+export const WEEK_TARGETS = Object.freeze({ strengthDays: 2, cardioMinutes: 150 });
+
+export function weekSummary(logs, today = localDate()) {
+  const week = recentWorkouts(logs, today);
+  return {
+    workouts: week.length,
+    strengthDays: new Set(week.filter(log => log.type === 'strength').map(log => log.date)).size,
+    cardioMinutes: week.filter(log => ['run', 'ride', 'swim'].includes(log.type) || log.bodyArea === 'cardio')
+      .reduce((sum, log) => sum + Number(log.minutes), 0),
+    gaps: weekGaps(week),
+    // A hard area is clear again once it leaves the today-and-yesterday window.
+    recovering: hardAreas(recentPair(logs, today)).map(({ area, date }) => ({ area, readyOn: addDays(date, 2) })),
+  };
+}
+
+const joinWords = words => words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+
+export function weekNext(summary, today = localDate()) {
+  const parts = [];
+  if (summary.gaps.length) parts.push(`train ${joinWords(summary.gaps)}`);
+  const cardioLeft = WEEK_TARGETS.cardioMinutes - summary.cardioMinutes;
+  if (cardioLeft > 0) parts.push(`${cardioLeft} min of cardio to go`);
+  const strengthLeft = WEEK_TARGETS.strengthDays - summary.strengthDays;
+  if (strengthLeft > 0) parts.push(`${strengthLeft} more strength day${strengthLeft > 1 ? 's' : ''}`);
+  for (const { area, readyOn } of summary.recovering) {
+    const when = readyOn === addDays(today, 1) ? 'tomorrow'
+      : new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date(`${readyOn}T12:00:00`));
+    parts.push(`${area} ready again ${when}`);
+  }
+  return parts.length ? `Next: ${parts.join(' · ')}.` : 'On track this week. Keep it steady.';
 }
 
 const EXERCISES = Object.freeze({
@@ -94,8 +146,9 @@ const EXERCISES = Object.freeze({
 
 function suggestedArea(facts) {
   const flagged = facts.avoidAreas.map(item => item.area);
-  return facts.freshAreas.find(area =>
-    (!flagged.length || area !== 'full body') && (!flagged.includes('full body') || area === 'cardio'));
+  const allowed = area => (!flagged.length || area !== 'full body') && (!flagged.includes('full body') || area === 'cardio');
+  // The week steers today: an area not trained in the last 7 days comes first.
+  return facts.freshAreas.find(area => facts.weekGaps?.includes(area) && allowed(area)) ?? facts.freshAreas.find(allowed);
 }
 
 function todayPlan(facts) {
@@ -170,6 +223,23 @@ function coachingWording(facts, date) {
   // All six areas and both dates must survive intact, even in the longest case.
   return Object.fromEntries(Object.entries({ today, avoid, why }).map(([key, options]) =>
     [key, options.filter(value => value.length <= FIELD_LIMIT)]));
+}
+
+// "I did this workout": turn today's shown plan into a log entry.
+export function plannedWorkout(todayText, facts, today = localDate()) {
+  const plan = todayPlan(facts);
+  const text = typeof todayText === 'string' ? todayText : '';
+  const minutes = Number(text.match(/(\d+)(?:\s*[-–]\s*\d+)?\s*(?:min|minutes)\b/i)?.[1]) || plan.minutes[0];
+  const rpe = Number(text.match(/RPE\s*(\d+)/i)?.[1]) || plan.rpe?.[0] || 3;
+  const mobility = plan.area === 'mobility';
+  // shortcut: logs have no mobility area, so a rest or mobility day is logged as light cardio; add an area if logs need it.
+  const detail = text.includes(':') ? clean(text.split(':').slice(1).join(':').replace(/,\s*RPE.*$/i, '').replace(/\.$/, ''), 60) : '';
+  const name = mobility ? 'Easy walk or mobility' : plan.area.charAt(0).toUpperCase() + plan.area.slice(1);
+  return {
+    type: mobility || plan.area === 'cardio' ? 'other' : 'strength', bodyArea: mobility ? 'cardio' : plan.area,
+    minutes: Math.min(600, Math.max(1, Math.round(minutes))), rpe: Math.min(10, Math.max(1, Math.round(rpe))),
+    date: today, title: (detail ? `${name} · ${detail}` : name).slice(0, 80),
+  };
 }
 
 export function checkBrief(brief, facts, today = localDate()) {

@@ -3,7 +3,7 @@ import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
 import './styles.css';
 import { coachAI, friendlyError } from './ai.js';
-import { localDate, recentWorkouts, humanDate, humanizeDates } from './brief.js';
+import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS } from './brief.js';
 import { delayedDeviceMessage } from './loading.js';
 import { loadState, saveState, validWorkout, validCheckIn } from './store.js';
 
@@ -14,6 +14,10 @@ let downloading = false;
 let activeRequest;
 let requestNumber = 0;
 let displayedSource;
+let todayView = 'checkin';
+let onWeek = globalThis.location?.hash === '#week';
+let shownBrief;
+let loggedId;
 const titleCase = text => text.charAt(0).toUpperCase() + text.slice(1);
 const energyLevels = ['low', 'okay', 'high'];
 
@@ -32,13 +36,14 @@ function persist() {
   }
 }
 
-// Two views: 'checkin' asks one question; 'brief' shows the answer with its source.
-function setView(view) {
-  $('.workspace').setAttribute('data-view', view);
-  for (const li of document.querySelectorAll('.stepper li')) {
-    if (li.dataset.view === view) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-  }
-  $('#peek').open = false;
+// Two screens. Today's box first asks ('checkin'), then shows the plan in the same place ('brief');
+// This week ('week', URL #week) is its own screen, so the browser back button returns to Today.
+function showView() {
+  $('.workspace').setAttribute('data-view', onWeek ? 'week' : todayView);
+}
+function setToday(view) {
+  todayView = view;
+  showView();
 }
 
 function resetBrief(message) {
@@ -46,15 +51,18 @@ function resetBrief(message) {
   activeRequest?.abort();
   activeRequest = undefined;
   $('#get-brief').disabled = false;
-  $('#get-brief span').textContent = "Show today's workout";
+  $('#get-brief span').textContent = "See today's plan";
   $('#brief-result').removeAttribute('aria-busy');
   displayedSource = undefined;
+  shownBrief = undefined;
+  loggedId = undefined;
+  $('#done-row').hidden = true;
   renderSource();
   const placeholder = element('div', undefined, 'brief-placeholder');
-  placeholder.append(element('p', 'Your plan appears here'), element('p', message ?? 'Your context changed. Show today’s workout again when you’re ready.', 'secondary'));
+  placeholder.append(element('p', 'Your plan appears here'), element('p', message ?? 'Your context changed. Press See today’s plan again when you’re ready.', 'secondary'));
   $('#brief-result').replaceChildren(placeholder);
-  // Anything that clears the brief sends the person back to step 1, where the button is.
-  setView('checkin');
+  // Anything that clears the plan turns Today's box back into the question, where the button is.
+  setToday('checkin');
   $('#checkin-status').textContent = message ?? '';
   $('#checkin-status').hidden = message === undefined;
 }
@@ -89,6 +97,53 @@ function renderLogs() {
   }
   $('#sample-bar').hidden = !state.logs.some(log => log.sample);
   $('#empty-logs').hidden = state.logs.length > 0;
+  renderWeek();
+}
+
+const SHORT_AREA = { legs: 'Legs', 'upper push': 'Push', 'upper pull': 'Pull', core: 'Core', 'full body': 'Full body' };
+const shortName = log => SHORT_AREA[log.bodyArea] ?? titleCase(['run', 'ride', 'swim'].includes(log.type) ? log.type : 'cardio');
+
+function meter(label, done, target, unit) {
+  const row = element('div', undefined, 'meter');
+  const bar = element('span', undefined, 'bar');
+  const fill = element('i');
+  fill.setAttribute('style', `width: ${Math.min(100, Math.round(done / target * 100))}%`);
+  bar.setAttribute('aria-hidden', 'true');
+  bar.append(fill);
+  row.append(element('span', label, 'meter-label'), bar, element('span', progress(done, target, unit), 'meter-value'));
+  return row;
+}
+const progress = (done, target, unit) => done >= target ? `${done} ${unit} ✓` : `${done} of ${target} ${unit}`;
+
+// The week comes from code, not the model: counts, untrained areas and what to do next.
+function renderWeek() {
+  const today = localDate();
+  const week = weekSummary(state.logs, today);
+  const gaps = week.gaps.length ? `Not yet: ${week.gaps.join(', ')}` : 'Every area trained';
+  $('#week-line').replaceChildren(...(week.workouts
+    ? [`Strength ${progress(week.strengthDays, WEEK_TARGETS.strengthDays, 'days')}`, `Cardio ${progress(week.cardioMinutes, WEEK_TARGETS.cardioMinutes, 'min')}`, gaps].map(text => element('span', text))
+    : [element('span', 'No workouts in the last 7 days. Open this week to add one.')]));
+  const strip = $('#week-strip');
+  strip.replaceChildren();
+  for (let back = 6; back >= 0; back -= 1) {
+    const date = new Date(`${today}T12:00:00`);
+    date.setDate(date.getDate() - back);
+    const day = localDate(date);
+    const logs = state.logs.filter(log => log.date === day);
+    const item = element('li', undefined, ['day', logs.length ? 'on' : '', logs.some(log => log.rpe >= 8) ? 'hard' : '', back === 0 ? 'today' : ''].filter(Boolean).join(' '));
+    item.append(element('span', back === 0 ? 'Today' : new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date), 'day-name'));
+    if (logs.length) {
+      item.append(element('b', shortName(logs[0]) + (logs.length > 1 ? ` +${logs.length - 1}` : '')));
+      item.append(element('small', `${logs[0].minutes} min · RPE ${logs[0].rpe}`));
+    }
+    strip.append(item);
+  }
+  const meters = $('#week-meters');
+  meters.replaceChildren(meter('Strength', week.strengthDays, WEEK_TARGETS.strengthDays, 'days'), meter('Cardio', week.cardioMinutes, WEEK_TARGETS.cardioMinutes, 'min'));
+  const gapRow = element('div', undefined, 'meter');
+  gapRow.append(element('span', 'Not yet', 'meter-label'), element('span', week.gaps.length ? week.gaps.map(titleCase).join(' · ') : 'Every area trained', 'meter-gaps'));
+  meters.append(gapRow);
+  $('#week-next').textContent = weekNext(week, today);
 }
 
 function renderPrivacy() {
@@ -184,6 +239,12 @@ function renderBrief(brief, elapsedMs) {
   if (brief.adjusted) body.append(element('p', 'Checked against your recovery facts.', 'secondary adjustment-note'));
   if (state.logs.some(log => log.sample)) body.append(element('p', 'Includes sample workouts.', 'secondary sample-footnote'));
   $('#brief-result').replaceChildren(body);
+  shownBrief = brief;
+  loggedId = undefined;
+  $('#done-row').hidden = false;
+  $('#log-done').hidden = false;
+  $('#undo-done').hidden = true;
+  $('#done-status').textContent = '';
   displayedSource = brief.inferenceSource;
   renderSource();
   $('#generation-meta').textContent = `${displayedSource === 'on_device' ? 'Made on this device' : 'Made in the cloud (Gemini)'} · ${(elapsedMs / 1000).toFixed(1)} s`;
@@ -202,7 +263,7 @@ function renderError(error) {
     enable.type = 'button';
     enable.addEventListener('click', () => {
       state.allowCloud = true; persist(); renderPrivacy();
-      resetBrief(coachAI.cloudConfigured ? 'Cloud fallback is allowed. Show today’s workout when you’re ready.' : 'Cloud fallback not configured. Add Firebase settings to enable it; on-device AI is still available on supported devices.');
+      resetBrief(coachAI.cloudConfigured ? 'Cloud fallback is allowed. Press See today’s plan when you’re ready.' : 'Cloud fallback not configured. Add Firebase settings to enable it; on-device AI is still available on supported devices.');
       $('#get-brief').focus();
     });
     body.append(enable);
@@ -217,14 +278,16 @@ $('#check-in-form').addEventListener('submit', async event => {
   updateCheckIn();
   if (!validCheckIn(state.checkIn)) return;
   const { energy, sleep, soreness, note } = state.checkIn;
-  $('#checkin-summary').textContent = `Energy ${titleCase(energy)} · Sleep ${sleep} h · Soreness ${soreness}/10${note ? ' · Note added' : ''}`;
+  const count = recentWorkouts(state.logs).length;
+  $('#checkin-summary').textContent = `Based on: Energy ${titleCase(energy)} · Sleep ${sleep} h · Soreness ${soreness}/10${note ? ' · your note' : ''} + your last 7 days (${count} workout${count === 1 ? '' : 's'})`;
   $('#checkin-status').hidden = true;
-  setView('brief');
+  $('#done-row').hidden = true;
+  setToday('brief');
   $('#brief-title').focus();
   const id = ++requestNumber;
   activeRequest = new AbortController();
   $('#get-brief').disabled = true;
-  $('#get-brief span').textContent = 'Picking your workout…';
+  $('#get-brief span').textContent = 'Planning today…';
   const loadingMessage = renderLoading();
   const signal = activeRequest.signal;
   let stopLoadingMessage;
@@ -249,7 +312,7 @@ $('#check-in-form').addEventListener('submit', async event => {
       activeRequest?.abort();
       activeRequest = undefined;
       $('#get-brief').disabled = false;
-      $('#get-brief span').textContent = "Show today's workout";
+      $('#get-brief span').textContent = "See today's plan";
       $('#brief-result').removeAttribute('aria-busy');
       renderSource();
     }
@@ -263,7 +326,7 @@ $('#check-in-form').addEventListener('input', event => {
 });
 $('#allow-cloud').addEventListener('change', event => {
   state.allowCloud = event.target.checked;
-  persist(); renderPrivacy(); resetBrief('Privacy preference saved. Show today’s workout again when you’re ready.');
+  persist(); renderPrivacy(); resetBrief('Privacy preference saved. Press See today’s plan again when you’re ready.');
 });
 $('#workout-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -282,7 +345,29 @@ $('#clear-samples').addEventListener('click', () => {
   $('#log-status').textContent = 'Sample workouts cleared.';
   $('#add-workout').open = true; $('#workout-type').focus();
 });
-$('#edit-checkin').addEventListener('click', () => { setView('checkin'); $('#check-in').focus(); });
+$('#edit-checkin').addEventListener('click', () => { setToday('checkin'); $('#check-in').focus(); });
+// "I did this workout" closes the loop: the plan becomes a log entry and the week updates at once.
+$('#log-done').addEventListener('click', () => {
+  if (!shownBrief || loggedId) return;
+  const today = localDate();
+  const log = { id: crypto.randomUUID(), ...plannedWorkout(shownBrief.today, recoveryFacts(state.logs, state.checkIn, today), today), sample: false };
+  if (!validWorkout(log)) return;
+  state.logs.push(log); loggedId = log.id;
+  persist(); renderLogs();
+  $('#log-done').hidden = true;
+  $('#undo-done').hidden = false;
+  $('#done-status').textContent = `✓ Added to this week: ${log.title}, ${log.minutes} min.`;
+  $('#undo-done').focus();
+});
+$('#undo-done').addEventListener('click', () => {
+  state.logs = state.logs.filter(log => log.id !== loggedId);
+  loggedId = undefined;
+  persist(); renderLogs();
+  $('#undo-done').hidden = true;
+  $('#log-done').hidden = false;
+  $('#done-status').textContent = 'Removed from this week.';
+  $('#log-done').focus();
+});
 $('#add-first').addEventListener('click', () => { $('#add-workout').open = true; $('#workout-type').focus(); });
 $('#refresh-model').addEventListener('click', () => { void refreshDevice(); });
 $('#download-model').addEventListener('click', async () => {
@@ -303,8 +388,13 @@ $('#download-model').addEventListener('click', async () => {
   } finally { downloading = false; await refreshDevice(); }
 });
 
-// The example closes on any tap outside it, so it never stays over the sliders.
-window.addEventListener('click', event => { if (!event.target.closest?.('#peek')) $('#peek').open = false; });
+window.addEventListener('hashchange', () => {
+  onWeek = globalThis.location?.hash === '#week';
+  showView();
+  // A new screen starts at the top, like any page; focus follows for screen readers.
+  globalThis.scrollTo?.(0, 0);
+  (onWeek ? $('#week') : $('h1')).focus({ preventScroll: true });
+});
 for (const name of ['online', 'offline']) window.addEventListener(name, () => {
   if (name === 'offline' && activeRequest) resetBrief('Connection changed. Try again with your on-device model.');
   renderNetwork(); void refreshDevice();
@@ -324,6 +414,6 @@ $('#energy').value = energyLevels.indexOf(state.checkIn.energy);
 $('#note').value = state.checkIn.note;
 $('#storage-notice').textContent = state.notice;
 $('#storage-notice').hidden = !state.notice;
-renderLogs(); renderPrivacy(); updateCheckIn(); renderNetwork();
+renderLogs(); renderPrivacy(); updateCheckIn(); renderNetwork(); showView();
 if (state.logs.length && !recentWorkouts(state.logs).length) resetBrief('No workouts in the last 7 days. Add a recent workout, or get a pick based on today’s check-in.');
 void refreshDevice();

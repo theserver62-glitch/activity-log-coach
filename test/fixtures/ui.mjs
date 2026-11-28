@@ -64,7 +64,7 @@ export async function appHarness({ local = true, logs = [], checkIn = {} } = {})
     delayedDeviceMessage: (onSlow, options) => delayedDeviceMessage(onSlow, { ...options, runtime: clock }),
     loadState: () => state, saveState: () => true,
     document: { querySelector: get, createElement: tag => new Node(tag), querySelectorAll: () => [] },
-    window: new Node(), navigator: { onLine: true }, AbortController, performance,
+    window: new Node(), navigator: { onLine: true }, AbortController, performance, crypto: globalThis.crypto,
     FormData: class { get(key) { return get(`#${key}`).value; } },
   }, { filename: 'src/main.js' });
   // Let the VM and host promise queues both finish the initial status refresh.

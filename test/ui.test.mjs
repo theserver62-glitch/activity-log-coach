@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { appHarness } from './fixtures/ui.mjs';
 import { sampleWorkouts } from '../src/store.js';
+import { localDate } from '../src/brief.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
@@ -159,11 +160,41 @@ test('brief shows three labeled rows, source, recorder timing text and start chi
 });
 
 test('recorder names remain available and mobile document order places the brief after submit', () => {
-  assert.match(html, /id="get-brief"[^>]*><span>Show today's workout<\/span>/);
+  assert.match(html, /id="get-brief"[^>]*><span>See today's plan<\/span>/);
   assert.match(html, /id="download-model"[^>]*>Download on-device model<\/button>/);
   assert.match(html, /aria-label="Allow cloud when on-device AI is unavailable"/);
   assert.match(html, /<span>Cloud fallback<\/span>/);
   assert.match(html, /Not medical advice\./);
-  // Only the short check-in summary may sit between the submit button and the brief.
-  assert.match(html, /id="get-brief"[\s\S]*?<\/form>\s*<\/section>\s*<section class="checkin-summary"[\s\S]*?<\/section>\s*<div class="result-column">\s*<section class="brief-section"/);
+  // The plan replaces the question inside the same Today box, right after the form.
+  assert.match(html, /<div class="today-box">\s*<section id="check-in"[\s\S]*?id="get-brief"[\s\S]*?<\/form>\s*<\/section>\s*<section class="brief-section"/);
+});
+
+test('I did this workout adds the shown plan to this week once, and Undo removes it', async () => {
+  const app = await appHarness({ logs: sampleWorkouts() });
+  assert.match(app.get('#week-line').textContent, /Strength 2 days ✓ +Cardio 30 of 150 min +Not yet: upper pull, core/);
+  assert.match(app.get('#week-next').textContent, /^Next: train upper pull and core · 120 min of cardio to go · legs ready again tomorrow\.$/);
+  assert.equal(app.get('#week-strip').children.length, 7);
+  const request = app.submit();
+  assert.equal(app.get('.workspace').attributes.get('data-view'), 'brief');
+  assert.match(app.get('#checkin-summary').textContent, /\+ your last 7 days \(3 workouts\)$/);
+  app.pending[0].resolve({ ...reply, today: '30 min easy upper pull: band rows and seated rows, RPE 5.' });
+  await request;
+  assert.equal(app.get('#done-row').hidden, false);
+  const before = app.state.logs.length;
+  app.get('#log-done').fire('click');
+  app.get('#log-done').fire('click'); // a second tap does not log twice
+  assert.equal(app.state.logs.length, before + 1);
+  const logged = app.state.logs.at(-1);
+  assert.deepEqual([logged.bodyArea, logged.minutes, logged.rpe, logged.date, logged.sample], ['upper pull', 30, 5, localDate(), false]);
+  assert.match(app.get('#week-line').textContent, /Not yet: core/);
+  assert.match(app.get('#done-status').textContent, /^✓ Added to this week: Upper pull · band rows and seated rows, 30 min\.$/);
+  // The plan stays on screen after logging; only Undo changes the log again.
+  assert.equal(app.get('.workspace').attributes.get('data-view'), 'brief');
+  app.get('#undo-done').fire('click');
+  assert.equal(app.state.logs.length, before);
+  assert.match(app.get('#week-line').textContent, /Not yet: upper pull, core/);
+  // Changing the check-in clears the plan, returns the box to the question and hides the button.
+  app.get('#check-in-form').fire('input');
+  assert.equal(app.get('#done-row').hidden, true);
+  assert.equal(app.get('.workspace').attributes.get('data-view'), 'checkin');
 });

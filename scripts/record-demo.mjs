@@ -60,7 +60,7 @@ async function generate(page, source) {
     await page.getByRole('button', { name: 'Edit check-in' }).click();
     await pause(800);
   }
-  await page.getByRole('button', { name: "Show today's workout" }).click();
+  await page.getByRole('button', { name: "See today's plan" }).click();
   // Do not match a previous result. Wait for this submit to finish, then inspect
   // the real source and any error. No requests or model replies are mocked.
   await page.waitForFunction(() => !document.querySelector('#get-brief').disabled, null, { timeout: 60000 });
@@ -106,6 +106,10 @@ try {
   if (await page.locator('#config-notice').evaluate(node => !node.hidden)) {
     throw new Error('Cloud fallback is not configured. Set Firebase/App Check values and restart Vite before recording.');
   }
+  // Start every take from the same sample week, whatever an earlier take logged.
+  await page.evaluate(() => localStorage.removeItem('activity-log-coach.v1'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelectorAll('#workout-list .workout-item').length === 3);
   await page.locator('#ai-settings').evaluate(details => { details.open = true; });
   await page.locator('#allow-cloud').uncheck();
   await page.locator('#ai-settings').evaluate(details => { details.open = false; });
@@ -113,7 +117,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelectorAll('#workout-list .workout-item').length === 3);
   const opening = seconds();
-  await mark("Activity Log Coach turns your recent workouts and today's check-in into a plan.");
+  await mark('Activity Log Coach reads your last 7 days and how you feel, then plans today.');
   await holdScene(opening, 9);
   await page.waitForFunction(() => /: (available|downloadable|downloading|unavailable)$/.test(document.querySelector('#device-status')?.textContent || ''));
   // textContent: the status sits inside the folded AI settings, where innerText is empty.
@@ -132,7 +136,7 @@ try {
   }
 
   const localStart = seconds();
-  await mark("Gemini Nano runs inside Chrome. Yesterday's RPE 9 leg day is respected: no hard legs today.");
+  await mark("Gemini Nano runs inside Chrome. No hard legs after yesterday's RPE 9; pull and core come first, untrained this week.");
   await show(page, '#sleep');
   await page.locator('#sleep').focus();
   await page.locator('#sleep').press('Home');
@@ -193,8 +197,21 @@ try {
   await generate(page, 'Made in the cloud');
   await holdScene(cloudStart, 27);
 
+  // Close the loop: the plan becomes a log entry, and This week shows where the week goes next.
+  const weekStart = seconds();
+  await mark('Did it? One tap logs it. This week updates and shows where your week goes next.');
+  await page.getByRole('button', { name: 'I did this workout' }).click();
+  await page.locator('#undo-done').waitFor({ state: 'visible' });
+  await pause(3500);
+  await page.getByRole('link', { name: 'Open this week ›' }).click();
+  await page.locator('#week').waitFor({ state: 'visible' });
+  if ((await page.locator('#workout-list .workout-item').count()) !== 4) throw new Error('The logged workout is missing from This week.');
+  await holdScene(weekStart, 16);
+
   const endStart = seconds();
   await mark('Same button. On-device first, cloud when needed. Built with Firebase AI Logic.');
+  await page.goBack();
+  await page.locator('.today-box').waitFor({ state: 'visible' });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await holdScene(endStart, 8);
   await mark('', { end: true });
