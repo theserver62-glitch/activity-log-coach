@@ -101,7 +101,7 @@ try {
   if (viewport.width !== 1280 || viewport.height !== 720) {
     throw new Error(`Expected a 1280x720 viewport; got ${viewport.width}x${viewport.height}. Check Windows display scaling.`);
   }
-  await page.locator('#sample-bar').waitFor({ state: 'visible' });
+  await page.locator('.today-box').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelectorAll('#workout-list .workout-item').length === 3);
   if (await page.locator('#config-notice').evaluate(node => !node.hidden)) {
     throw new Error('Cloud fallback is not configured. Set Firebase/App Check values and restart Vite before recording.');
