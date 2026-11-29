@@ -2,9 +2,10 @@ import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, DEMO, workspacePath, ffmpeg, mediaInfo } from './demo-media.mjs';
+import { renderCards } from './make-cards.mjs';
 
 const CARD_SECONDS = 3;
-const FONT = 'C\\:/Windows/Fonts/segoeui.ttf'; // Colon escaped for FFmpeg's filter parser, not a shell.
+const FADE = 0.3; // crossfade into and out of the app; each card runs FADE longer so the body still starts at 3 s
 
 export function editTimeline(timeline, rawDuration) {
   if (!Array.isArray(timeline) || !timeline.length) throw new Error('Timeline must be a nonempty array.');
@@ -110,8 +111,7 @@ export async function makeVideo({ rawPath, timelinePath, outputDir = DEMO }) {
   const { duration: rawDuration } = await mediaInfo(rawPath, outputDir);
   const edit = editTimeline(JSON.parse(await readFile(timelinePath, 'utf8')), rawDuration);
   await writeFile(path.join(outputDir, 'captions.srt'), makeSrt(edit.captions));
-  await writeFile(path.join(outputDir, 'title.txt'), 'Activity Log Coach\n— record, analyze, recommend');
-  await writeFile(path.join(outputDir, 'end.txt'), 'Firebase AI Logic · Gemini Nano · App Check');
+  await renderCards(outputDir);
   const filters = [];
   if (edit.kept.length > 1) filters.push(`[0:v]split=${edit.kept.length}${edit.kept.map((_, i) => `[source${i}]`).join('')}`);
   for (const [[start, end], index] of edit.kept.map((segment, i) => [segment, i])) {
@@ -123,16 +123,18 @@ export async function makeVideo({ rawPath, timelinePath, outputDir = DEMO }) {
   const joined = edit.kept.map((_, i) => `[part${i}]`).join('');
   filters.push(`${joined}concat=n=${edit.kept.length}:v=1:a=0,` +
     `tpad=stop_mode=clone:stop_duration=3,trim=duration=${edit.bodyDuration.toFixed(6)},setpts=PTS-STARTPTS,` +
-    `pad=1280:820:0:0:color=0x1A1D20[body]`);
-  for (const [index, filename, name] of [[1, 'title.txt', 'title'], [2, 'end.txt', 'end']]) {
-    filters.push(`[${index}:v]drawtext=fontfile='${FONT}':textfile='${filename}':expansion=none:` +
-      `fontsize=42:fontcolor=0x1A1D20:line_spacing=18:x=(w-text_w)/2:y=(h-text_h)/2,setsar=1,settb=AVTB[${name}]`);
+    `pad=1280:820:0:0:color=0x1A1D20,fps=30,format=yuv420p,settb=AVTB[body]`);
+  for (const [index, name] of [[1, 'title'], [2, 'end']]) {
+    filters.push(`[${index}:v]fps=30,scale=in_range=pc:out_range=tv,format=yuv420p,setsar=1,settb=AVTB[${name}]`);
   }
   // Render only inside the added strip. libass force_style uses SSA alignment
   // values: 10 is middle-center. Matching PlayRes preserves the 28 px font size.
   const style = 'PlayResX=1280,PlayResY=100,FontName=Segoe UI,Fontsize=28,PrimaryColour=&H00FFFFFF,' +
     'BorderStyle=1,Outline=0,Shadow=0,Alignment=10,MarginL=48,MarginR=48,MarginV=0,WrapStyle=2';
-  filters.push('[title][body][end]concat=n=3:v=1:a=0,split[canvas][caption-source]');
+  // The cards share the app's empty caption band, so only the picture above it fades.
+  filters.push(`[title][body]xfade=transition=fade:duration=${FADE}:offset=${CARD_SECONDS}[opening]`);
+  filters.push(`[opening][end]xfade=transition=fade:duration=${FADE}:offset=${(CARD_SECONDS + edit.bodyDuration - FADE).toFixed(6)},` +
+    'split[canvas][caption-source]');
   // Relative subtitle path + cwd avoids Windows drive-colon/backslash ambiguity.
   filters.push(`[caption-source]crop=1280:100:0:720,` +
     `subtitles=filename='captions.srt':original_size=1280x100:force_style='${style}'[caption-band]`);
@@ -141,8 +143,8 @@ export async function makeVideo({ rawPath, timelinePath, outputDir = DEMO }) {
   const pending = path.join(outputDir, '.rendering.mp4');
   console.log(`Rendering ${edit.duration.toFixed(2)} s (download cuts removed; 3 s title + 3 s end card)…`);
   await ffmpeg(['-y', '-i', rawPath,
-    '-f', 'lavfi', '-i', 'color=c=0xF2F3F4:s=1280x820:r=30:d=3',
-    '-f', 'lavfi', '-i', 'color=c=0xF2F3F4:s=1280x820:r=30:d=3',
+    '-loop', '1', '-framerate', '30', '-t', `${CARD_SECONDS + FADE}`, '-i', 'title.png',
+    '-loop', '1', '-framerate', '30', '-t', `${CARD_SECONDS + FADE}`, '-i', 'end.png',
     '-filter_complex_script', 'render.ffgraph', '-map', '[out]', '-an',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-threads', '4',
     '-r', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', pending], { cwd: outputDir });
