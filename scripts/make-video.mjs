@@ -106,7 +106,7 @@ export async function makeVideo({ rawPath, timelinePath, outputDir = DEMO }) {
   const { duration: rawDuration } = await mediaInfo(rawPath, outputDir);
   const edit = editTimeline(JSON.parse(await readFile(timelinePath, 'utf8')), rawDuration);
   await writeFile(path.join(outputDir, 'captions.srt'), makeSrt(edit.captions));
-  await writeFile(path.join(outputDir, 'title.txt'), 'Activity Log Coach\n— on-device first, cloud when needed');
+  await writeFile(path.join(outputDir, 'title.txt'), 'Activity Log Coach\n— record, analyze, recommend');
   await writeFile(path.join(outputDir, 'end.txt'), 'Firebase AI Logic · Gemini Nano · App Check');
   const filters = [];
   if (edit.kept.length > 1) filters.push(`[0:v]split=${edit.kept.length}${edit.kept.map((_, i) => `[source${i}]`).join('')}`);
