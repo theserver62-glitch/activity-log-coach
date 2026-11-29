@@ -61,6 +61,8 @@ async function generate(page, source) {
     await pause(800);
   }
   await page.getByRole('button', { name: "See today's plan" }).click();
+  // Park the pointer so the next button is not filmed in its hover shade.
+  await page.mouse.move(8, 8);
   // Do not match a previous result. Wait for this submit to finish, then inspect
   // the real source and any error. No requests or model replies are mocked.
   await page.waitForFunction(() => !document.querySelector('#get-brief').disabled, null, { timeout: 60000 });

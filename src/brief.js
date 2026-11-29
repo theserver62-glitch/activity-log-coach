@@ -138,18 +138,40 @@ export const CONDITION = Object.freeze({ low: 'Recover', moderate: 'Go easy', hi
 // Why today's condition is what it is: each factor with the same thresholds recoveryFacts uses.
 export function conditionReasons(checkIn, facts, today = localDate()) {
   const { sleep, soreness, energy } = checkIn;
+  // icon, label and value feed the at-a-glance list; text keeps the threshold for the ⓘ popover.
+  const sleepFact = { icon: 'sleep', label: 'Sleep', value: `${sleep} h` };
+  const soreFact = { icon: 'soreness', label: 'Soreness', value: `${soreness}/10` };
+  const energyFact = { icon: 'energy', label: 'Energy', value: `${energy.charAt(0).toUpperCase()}${energy.slice(1)}` };
   const reasons = [
-    sleep < 6 ? { text: `Sleep ${sleep} h · under 6 h means recover` }
-      : sleep < 7 ? { text: `Sleep ${sleep} h · 7 h+ to train hard` } : { text: `Sleep ${sleep} h`, ok: true },
-    soreness >= 7 ? { text: `Soreness ${soreness}/10 · 7+ means recover` }
-      : soreness > 3 ? { text: `Soreness ${soreness}/10 · 3 or less to train hard` } : { text: `Soreness ${soreness}/10`, ok: true },
-    energy === 'low' ? { text: 'Energy low · means recover' }
-      : energy === 'high' ? { text: 'Energy high', ok: true } : { text: `Energy ${energy} · high to train hard` },
+    sleep < 6 ? { ...sleepFact, text: `Sleep ${sleep} h · under 6 h means recover` }
+      : sleep < 7 ? { ...sleepFact, text: `Sleep ${sleep} h · 7 h+ to train hard` } : { ...sleepFact, text: `Sleep ${sleep} h`, ok: true },
+    soreness >= 7 ? { ...soreFact, text: `Soreness ${soreness}/10 · 7+ means recover` }
+      : soreness > 3 ? { ...soreFact, text: `Soreness ${soreness}/10 · 3 or less to train hard` } : { ...soreFact, text: `Soreness ${soreness}/10`, ok: true },
+    energy === 'low' ? { ...energyFact, text: 'Energy low · means recover' }
+      : energy === 'high' ? { ...energyFact, text: 'Energy high', ok: true } : { ...energyFact, text: `Energy ${energy} · high to train hard` },
   ];
   for (const { area, date, rpe } of facts.avoidAreas) {
-    reasons.push({ text: `${area.charAt(0).toUpperCase()}${area.slice(1)} hard ${humanDate(date, today)} (RPE ${rpe}) · ready ${readyWhen(addDays(date, 2), today)}` });
+    const name = `${area.charAt(0).toUpperCase()}${area.slice(1)}`;
+    reasons.push({ icon: 'hard', label: `${name} · ${humanDate(date, today)}`, value: `RPE ${rpe}`,
+      text: `${name} hard ${humanDate(date, today)} (RPE ${rpe}) · ready ${readyWhen(addDays(date, 2), today)}` });
   }
   return reasons;
+}
+
+// Time, effort and body area a plan names, for the icon line under its headline. Ranges stay ranges;
+// the trailing RPE leaves the text because the effort meter shows it.
+export function planMeta(text) {
+  const minutes = text.match(/(\d+)(?:\s*[-–]\s*(\d+))?\s*min/);
+  const rpe = text.match(/RPE\s*(\d+)(?:\s*[-–]\s*(\d+))?/);
+  const lower = text.toLowerCase();
+  const area = AREAS.filter(name => lower.includes(name)).sort((a, b) => lower.indexOf(a) - lower.indexOf(b))[0] || '';
+  const rest = text.replace(/,?\s*(?:at\s+)?RPE\s*\d+(?:\s*[-–]\s*\d+)?\s*\.?\s*$/, '').trim();
+  return {
+    minutes: minutes ? `${minutes[1]}${minutes[2] ? `–${minutes[2]}` : ''} min` : '',
+    effort: rpe ? [Number(rpe[1]), Number(rpe[2] || rpe[1])] : null,
+    area,
+    text: rest || text,
+  };
 }
 
 // "30 min easy upper pull: band rows and seated rows, RPE 5." → a short headline and its detail.

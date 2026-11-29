@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, CONDITION, buildPrompt, checkBrief, conditionReasons, splitPlan, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
+import { AREAS, CONDITION, buildPrompt, checkBrief, conditionReasons, splitPlan, planMeta, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
 
 const logs = [
   { date: '2026-11-23', type: 'strength', bodyArea: 'legs', title: 'Squats 5x5 heavy', minutes: 50, rpe: 9 },
@@ -376,4 +376,17 @@ test('splitPlan gives a short headline and its detail, and leaves plans without 
   assert.deepEqual(splitPlan('Walk for 20 minutes.'), { title: 'Walk for 20 minutes.', detail: '' });
   const long = `${'Easy '.repeat(14)}walk: then stretch.`;
   assert.deepEqual(splitPlan(long), { title: long, detail: '' });
+});
+
+test('planMeta reads time, effort and area, keeps ranges, and drops the trailing RPE from the text', () => {
+  assert.deepEqual(planMeta('30 min easy upper pull: band rows and seated rows, RPE 5.'), { minutes: '30 min', effort: [5, 5], area: 'upper pull', text: '30 min easy upper pull: band rows and seated rows' });
+  assert.deepEqual(planMeta('Easy to moderate upper pull training for 20-40 min, RPE 4-6.'), { minutes: '20–40 min', effort: [4, 6], area: 'upper pull', text: 'Easy to moderate upper pull training for 20-40 min' });
+  assert.deepEqual(planMeta('Walk for 20 minutes.'), { minutes: '20 min', effort: null, area: '', text: 'Walk for 20 minutes.' });
+  assert.equal(planMeta('20 min core, then easy legs stretch').area, 'core');
+});
+
+test('condition facts carry an icon, a label and a value for the at-a-glance list', () => {
+  const facts = recoveryFacts([session('legs')], { energy: 'okay', sleep: 6, soreness: 4 }, today);
+  assert.deepEqual(conditionReasons({ energy: 'okay', sleep: 6, soreness: 4 }, facts, today).map(({ icon, label, value }) => [icon, label, value]),
+    [['sleep', 'Sleep', '6 h'], ['soreness', 'Soreness', '4/10'], ['energy', 'Energy', 'Okay'], ['hard', 'Legs · yesterday', 'RPE 9']]);
 });

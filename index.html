@@ -78,21 +78,23 @@
           <section class="brief-section" aria-labelledby="brief-title">
             <!-- Left: the verdict code makes from the check-in and log. Right: what to do today, and the one next action. -->
             <div class="condition-rail" id="condition">
-              <h2 class="kicker">Today’s condition</h2>
+              <div class="kick-row"><h2 class="kicker">Today’s condition</h2>
+                <details class="rules-pop">
+                  <summary class="ico i-info" aria-label="How it’s decided"></summary>
+                  <div class="rules-panel"><ul class="condition-reasons" id="condition-reasons"></ul><p class="based-on secondary" id="checkin-summary"></p></div>
+                </details>
+              </div>
               <p class="condition-level" id="condition-level"></p>
+              <div class="level-meter" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="level-labels" aria-hidden="true"><span>Recover</span><span>Go easy</span><span>Ready</span></div>
               <ul class="condition-facts" id="condition-facts"></ul>
-              <details class="condition-rules">
-                <summary>How it’s decided <span class="chev" aria-hidden="true">›</span></summary>
-                <ul class="condition-reasons" id="condition-reasons"></ul>
-                <p class="based-on secondary" id="checkin-summary"></p>
-              </details>
             </div>
             <div class="plan-main">
-              <div class="box-head"><h2 class="kicker" id="brief-title" tabindex="-1">Today’s plan</h2><button class="link-button" id="edit-checkin" type="button">Edit check-in</button></div>
+              <div class="box-head"><h2 class="kicker" id="brief-title" tabindex="-1">Today’s plan</h2><button class="link-button ico i-edit" id="edit-checkin" type="button">Edit check-in</button></div>
               <p class="start-chip" id="brief-start">Start here today</p>
-              <div class="proof"><span class="source-badge" id="source-badge" role="status">◌ Checking on-device model</span><span class="generation-meta" id="generation-meta" hidden></span><span class="source-help" id="source-help" hidden></span></div>
+              <div class="proof"><span class="source-badge" id="source-badge" role="status">◌ Checking on-device model</span><span class="generation-meta ico" id="generation-meta" hidden></span><span class="source-help ico" id="source-help" hidden></span></div>
               <div id="brief-result" aria-live="polite" aria-atomic="true"><div class="brief-placeholder"><p>Your plan appears here</p><p class="secondary">Tell us how you feel, then press See today’s plan.</p></div></div>
-              <div class="done-row" id="done-row" hidden><button class="primary-button" id="log-done" type="button">I did this workout</button><div class="done-msg"><p id="done-status" role="status"></p><button class="link-button" id="undo-done" type="button" hidden>Undo</button></div></div>
+              <div class="done-row" id="done-row" hidden><button class="primary-button ico i-check" id="log-done" type="button">I did this workout</button><div class="done-msg"><p id="done-status" role="status"></p><button class="link-button" id="undo-done" type="button" hidden>Undo</button></div></div>
               <p class="secondary disclaimer">Not medical advice. Listen to your body.</p>
             </div>
           </section>
@@ -107,7 +109,7 @@
         <section class="week" id="week" aria-labelledby="week-title" tabindex="-1">
           <a class="link back" href="#">‹ Today</a>
           <h2 class="page-title" id="week-title">This week</h2>
-          <p class="week-next" id="week-next"></p>
+          <ul class="week-next" id="week-next"></ul>
           <ol class="week-strip" id="week-strip" aria-label="Last 7 days"></ol>
           <div class="meters" id="week-meters"></div>
           <p class="secondary targets">Targets follow WHO guidance for adults: 150 minutes of moderate activity and 2 strength days a week.</p>

@@ -3,7 +3,7 @@ import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
 import './styles.css';
 import { coachAI, friendlyError } from './ai.js';
-import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS, CONDITION, conditionReasons, splitPlan } from './brief.js';
+import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS, CONDITION, conditionReasons, splitPlan, planMeta } from './brief.js';
 import { delayedDeviceMessage } from './loading.js';
 import { loadState, saveState, validWorkout, validCheckIn } from './store.js';
 
@@ -143,7 +143,12 @@ function renderWeek() {
   const gapRow = element('div', undefined, 'meter');
   gapRow.append(element('span', 'Not yet', 'meter-label'), element('span', week.gaps.length ? week.gaps.map(titleCase).join(' · ') : 'Every area trained', 'meter-gaps'));
   meters.append(gapRow);
-  $('#week-next').textContent = weekNext(week, today);
+  // Next as icon items: area to train, cardio left, strength days left, when a hard area is ready.
+  const next = weekNext(week, today);
+  const items = next.startsWith('Next: ') ? next.slice(6, -1).split(' · ') : [next];
+  const icon = text => /cardio/.test(text) ? 'i-cardio' : /strength/.test(text) ? 'i-hard' : /ready again/.test(text) ? 'i-time' : /^train /.test(text) ? 'i-target' : 'i-check';
+  $('#week-next').replaceChildren(...items.map(text => element('li', text.charAt(0).toUpperCase() + text.slice(1), `ico ${icon(text)}`)));
+  $('#week-next').setAttribute('aria-label', next);
 }
 
 function renderPrivacy() {
@@ -233,7 +238,7 @@ function renderBrief(brief, elapsedMs) {
     const row = element('div', undefined, `brief-row ${key}`);
     const value = element('dd');
     if (key === 'today') {
-      const { title, detail } = splitPlan(brief.today);
+      const { title, detail } = splitPlan(planMeta(brief.today).text);
       value.append(element('span', title, 'plan-title'));
       if (detail) value.append(element('span', detail, 'plan-detail'));
     } else value.textContent = brief[key];
@@ -241,6 +246,21 @@ function renderBrief(brief, elapsedMs) {
     rows.append(row);
   }
   body.append(rows);
+  // Time · effort · area under the headline: icon + text, read at a glance.
+  const meta = planMeta(brief.today);
+  const line = element('p', undefined, 'plan-meta');
+  if (meta.minutes) line.append(element('span', meta.minutes, 'meta ico i-time'));
+  if (meta.effort) {
+    const [low, high] = meta.effort;
+    const effort = element('span', undefined, 'meta');
+    const cells = element('span', undefined, 'effort');
+    cells.setAttribute('aria-hidden', 'true');
+    for (let cell = 1; cell <= 10; cell++) cells.append(element('i', undefined, cell <= low ? 'on' : cell <= high ? 'part' : undefined));
+    effort.append(cells, element('span', `Effort ${low === high ? low : `${low}–${high}`}/10`));
+    line.append(effort);
+  }
+  if (meta.area) line.append(element('span', titleCase(meta.area), 'meta ico i-target'));
+  if (line.children.length) body.append(line);
   if (brief.why) body.append(element('p', brief.why, 'brief-why'));
   if (brief.adjusted) body.append(element('p', 'Checked against your recovery facts.', 'secondary adjustment-note'));
   if (state.logs.some(log => log.sample)) body.append(element('p', 'Includes sample workouts.', 'secondary sample-footnote'));
@@ -288,8 +308,13 @@ $('#check-in-form').addEventListener('submit', async event => {
   const facts = recoveryFacts(state.logs, state.checkIn, localDate());
   $('#condition-level').textContent = CONDITION[facts.readiness];
   const reasons = conditionReasons(state.checkIn, facts);
-  // At a glance: each fact alone. The thresholds behind it sit under 'How it's decided'.
-  $('#condition-facts').replaceChildren(...reasons.map(({ text, ok }) => element('li', ok ? `${text.split(' · ')[0]} ✓` : text.split(' · ')[0], ok ? 'ok' : undefined)));
+  $('#condition').setAttribute('data-level', facts.readiness);
+  // At a glance: icon · label · value, then a check or a warning. Thresholds sit behind the ⓘ.
+  $('#condition-facts').replaceChildren(...reasons.map(({ icon, label, value, ok }) => {
+    const item = element('li', undefined, `fact ico i-${icon}${ok ? ' ok' : ''}`);
+    item.append(element('span', label, 'lab'), element('span', value, 'val'), element('span', ok ? 'meets the bar' : 'holds you back today', 'sr-only'));
+    return item;
+  }));
   $('#condition-reasons').replaceChildren(...reasons.map(({ text, ok }) => element('li', ok ? `${text} ✓` : text, ok ? 'ok' : undefined)));
   $('#checkin-summary').textContent = `Same rules every day, set in code · RPE = effort, 1–10 · plan uses this${note ? ', your note' : ''} + your last 7 days (${count} workout${count === 1 ? '' : 's'})`;
   $('#checkin-status').hidden = true;

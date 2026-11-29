@@ -172,7 +172,8 @@ test('recorder names remain available and mobile document order places the brief
 test('I did this workout adds the shown plan to this week once, and Undo removes it', async () => {
   const app = await appHarness({ logs: sampleWorkouts() });
   assert.match(app.get('#week-line').textContent, /Strength 2 days ✓ +Cardio 30 of 150 min +Not yet: upper pull, core/);
-  assert.match(app.get('#week-next').textContent, /^Next: train upper pull and core · 120 min of cardio to go · legs ready again tomorrow\.$/);
+  assert.equal(app.get('#week-next').attributes.get('aria-label'), 'Next: train upper pull and core · 120 min of cardio to go · legs ready again tomorrow.');
+  assert.deepEqual(app.get('#week-next').children.map(item => item.textContent), ['Train upper pull and core', '120 min of cardio to go', 'Legs ready again tomorrow']);
   assert.equal(app.get('#week-strip').children.length, 7);
   const request = app.submit();
   assert.equal(app.get('.workspace').attributes.get('data-view'), 'brief');
