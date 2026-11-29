@@ -174,6 +174,13 @@ export function planMeta(text) {
   };
 }
 
+// "Skip hard legs — squats 5×5 heavy at RPE 9 yesterday." → the advice, and the reason that goes under it.
+export function splitReason(text) {
+  const match = text.match(/^(.+?)\s[—–-]\s(.+)$/);
+  if (!match) return { main: text, reason: '' };
+  return { main: match[1], reason: match[2].charAt(0).toUpperCase() + match[2].slice(1) };
+}
+
 // "30 min easy upper pull: band rows and seated rows, RPE 5." → a short headline and its detail.
 export function splitPlan(text) {
   const at = text.indexOf(': ');

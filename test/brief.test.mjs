@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, CONDITION, buildPrompt, checkBrief, conditionReasons, splitPlan, planMeta, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
+import { AREAS, CONDITION, buildPrompt, checkBrief, conditionReasons, splitPlan, planMeta, splitReason, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
 
 const logs = [
   { date: '2026-11-23', type: 'strength', bodyArea: 'legs', title: 'Squats 5x5 heavy', minutes: 50, rpe: 9 },
@@ -389,4 +389,10 @@ test('condition facts carry an icon, a label and a value for the at-a-glance lis
   const facts = recoveryFacts([session('legs')], { energy: 'okay', sleep: 6, soreness: 4 }, today);
   assert.deepEqual(conditionReasons({ energy: 'okay', sleep: 6, soreness: 4 }, facts, today).map(({ icon, label, value }) => [icon, label, value]),
     [['sleep', 'Sleep', '6 h'], ['soreness', 'Soreness', '4/10'], ['energy', 'Energy', 'Okay'], ['hard', 'Legs · yesterday', 'RPE 9']]);
+});
+
+test('splitReason puts the advice first and its reason under it, and leaves plain advice whole', () => {
+  assert.deepEqual(splitReason('Skip hard legs — squats 5×5 heavy at RPE 9 yesterday.'), { main: 'Skip hard legs', reason: 'Squats 5×5 heavy at RPE 9 yesterday.' });
+  assert.deepEqual(splitReason('Salmon with roasted vegetables - Omega-3s for recovery.'), { main: 'Salmon with roasted vegetables', reason: 'Omega-3s for recovery.' });
+  assert.deepEqual(splitReason('Tofu rice bowl.'), { main: 'Tofu rice bowl.', reason: '' });
 });

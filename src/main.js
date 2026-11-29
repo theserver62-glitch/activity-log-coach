@@ -3,7 +3,7 @@ import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
 import './styles.css';
 import { coachAI, friendlyError } from './ai.js';
-import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS, CONDITION, conditionReasons, splitPlan, planMeta } from './brief.js';
+import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS, CONDITION, conditionReasons, splitPlan, planMeta, splitReason } from './brief.js';
 import { delayedDeviceMessage } from './loading.js';
 import { loadState, saveState, validWorkout, validCheckIn } from './store.js';
 
@@ -241,7 +241,11 @@ function renderBrief(brief, elapsedMs) {
       const { title, detail } = splitPlan(planMeta(brief.today).text);
       value.append(element('span', title, 'plan-title'));
       if (detail) value.append(element('span', detail, 'plan-detail'));
-    } else value.textContent = brief[key];
+    } else {
+      const { main, reason } = splitReason(brief[key]);
+      value.append(element('span', main, 'row-main'));
+      if (reason) value.append(element('span', reason, 'row-reason'));
+    }
     row.append(element('dt', label), value);
     rows.append(row);
   }
