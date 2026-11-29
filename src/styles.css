@@ -42,7 +42,6 @@ svg { flex-shrink: 0; }
 .intro { padding: 16px 0 12px; }
 .intro h1:focus { outline: none; }
 .intro .lead { margin-top: 4px; font-size: var(--fs-em); }
-.app-shell:has(.workspace[data-view='brief']) .intro .lead,
 .app-shell:has(.workspace[data-view='week']) .intro { display: none; }
 .workspace { display: grid; gap: 24px; align-items: start; }
 .workspace[data-view='checkin'] .brief-section,
@@ -57,17 +56,42 @@ svg { flex-shrink: 0; }
 .link, .link-button { color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .link { display: inline-flex; align-items: center; min-height: 44px; }
 .link-button { min-height: 44px; padding: 8px 0; background: none; border: 0; border-radius: 0; }
-.based-on { margin-top: 4px; }
-.condition { margin-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.condition-why { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
-.condition-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.condition-label { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
-#condition-level { font: 800 var(--fs-lead)/1.3 var(--font-head); letter-spacing: -.02em; }
-.condition-reasons { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
-.condition-reasons li::before { content: "• "; color: var(--ink-2); }
+.based-on { margin-top: 4px; font-size: var(--fs-cap); }
+/* Today's plan (GPT check 4, C, 11/30): the verdict on a tinted left rail, what to do on the right.
+   Order on the right: plan → the one action → avoid and meal → why → source, quietly. */
+.workspace[data-view='brief'] .today-box { padding: 0; overflow: hidden; }
+.brief-section { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+h2.kicker, .kicker { display: block; font: 600 var(--fs-cap)/1.4 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.condition-rail { padding: 24px; background: var(--field); border-right: 1px solid var(--line); }
+.condition-level { font: 800 40px/1.1 var(--font-head); letter-spacing: -.03em; margin: 4px 0 16px; }
+.condition-facts, .condition-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.condition-facts li { position: relative; padding-left: 16px; }
+.condition-facts li::before { content: ''; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.condition-facts li.ok { color: var(--ink-2); }
+.condition-facts li.ok::before { background: var(--line-strong); }
+.condition-rules { margin-top: 16px; font-size: var(--fs-cap); }
+.condition-rules > summary { justify-content: flex-start; min-height: 44px; color: var(--ink-2); }
+.condition-reasons { gap: 4px; margin-bottom: 8px; }
 .condition-reasons li.ok { color: var(--ink-2); }
-@media (max-width: 699px) { .condition-reasons { grid-template-columns: minmax(0, 1fr); } }
-.done-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 12px; }
+.plan-main { display: flex; flex-direction: column; min-width: 0; padding: 24px 32px; }
+/* Unwrap the plan so the action button can sit right under the headline, without moving nodes in script. */
+.plan-main #brief-result, .plan-main .brief-content, .plan-main .brief-rows { display: contents; }
+.plan-main > *, .plan-main #brief-result > *, .plan-main .brief-content > * { order: 4; }
+.plan-main .box-head { order: 0; }
+.plan-main .brief-row.today { order: 1; }
+.plan-main .done-row { order: 2; }
+.plan-main .brief-row:not(.today) { order: 3; }
+.plan-main .proof { order: 5; }
+.plan-main .disclaimer { order: 6; }
+.brief-row.today { display: block; padding: 8px 0 16px; border-bottom: 0; }
+.brief-row.today dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.plan-title { display: block; font: 800 30px/1.2 var(--font-head); letter-spacing: -.02em; }
+.plan-detail { display: block; margin-top: 8px; font: 400 var(--fs-em)/1.5 var(--font-body); }
+#edit-checkin { color: var(--ink-2); font-size: var(--fs-cap); text-decoration: none; }
+#edit-checkin:hover { text-decoration: underline; }
+.done-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
+.done-row .primary-button { width: auto; margin: 0; }
+.done-row .primary-button::after { content: none; }
 .done-msg { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; }
 .done-msg p { font-weight: 600; }
 /* This week on Today: one line of numbers; the detail is one tap away. */
@@ -92,7 +116,7 @@ svg { flex-shrink: 0; }
 .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--ink); }
 .meter-gaps { grid-column: 2 / 4; font-weight: 600; }
-.week-next { font-size: var(--fs-em); font-weight: 600; }
+.week-next { font: 800 var(--fs-sec)/1.3 var(--font-head); letter-spacing: -.02em; }
 .targets { font-size: var(--fs-cap); }
 .history { min-width: 0; margin-top: 16px; }
 .history .section-heading p { font-size: var(--fs-cap); margin-top: 4px; }
@@ -159,28 +183,30 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 
 /* Today's plan sits inside the Today box. */
 .start-chip { display: none; } /* the box title already says where to start */
-.proof { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 12px 0 4px; padding: 8px 16px; border-radius: var(--radius); background: var(--field); border: 1px solid var(--line); }
-.source-badge { font-weight: 600; color: var(--ink-2); }
-/* After a brief exists, the meta line names the source; tint it green for on-device, amber for cloud. */
+/* Where the plan was made: a quiet line under the plan, never louder than the plan itself. */
+.proof { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-top: 16px; font-size: var(--fs-cap); color: var(--ink-2); }
+.source-badge { font-weight: 600; }
 .proof:has(#generation-meta:not([hidden])) .source-badge { display: none; }
-.proof:has(#source-help:not([hidden])) { background: var(--accent-soft); border-color: transparent; box-shadow: inset 4px 0 0 var(--accent-line); }
-.proof:has(#generation-meta:not([hidden])):not(:has(#source-help:not([hidden]))) { background: var(--cloud-soft); border-color: transparent; }
+.generation-meta { font-weight: 600; }
+.generation-meta::before { content: '●'; margin-right: 6px; color: var(--accent-line); }
+/* Cloud is the exception worth noticing: amber dot and text. */
 .proof:has(#generation-meta:not([hidden])):not(:has(#source-help:not([hidden]))) .generation-meta { color: var(--cloud); }
-.generation-meta { font: 800 var(--fs-em)/1.2 var(--font-head); color: var(--ink); }
-.source-help { font-size: var(--fs-cap); color: var(--ink-2); }
+.proof:has(#generation-meta:not([hidden])):not(:has(#source-help:not([hidden]))) .generation-meta::before { color: var(--cloud); }
 .brief-placeholder { padding: 24px 0 8px; }
 .brief-placeholder > p:first-child { font: 800 var(--fs-lead)/1.3 var(--font-head); margin-bottom: 8px; }
 .brief-rows { display: grid; }
 .brief-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .brief-row dt { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding-top: 4px; }
 .brief-row dd { color: var(--ink); overflow-wrap: anywhere; }
-.brief-row.today dd { font: 600 var(--fs-sec)/1.4 var(--font-body); }
 .brief-why { color: var(--ink); margin-top: 12px; }
 .brief-why::before { content: 'Why this plan'; display: block; margin-bottom: 4px; font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .sample-footnote, .adjustment-note { margin-top: 8px; }
 .disclaimer { margin-top: 8px; }
-.brief-content { animation: brief-in .2s ease-out; }
+.brief-content, .brief-content > *, .brief-rows > * { animation: brief-in .2s ease-out; }
 @keyframes brief-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+/* A screen or panel that appears fades in (0.2 s, ease-out) instead of swapping in one frame. */
+#check-in, .brief-section, .today-box, .week, .week-summary, .notice, .done-row { animation: view-in .2s ease-out; }
+@keyframes view-in { from { opacity: 0; } to { opacity: 1; } }
 .brief-error { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; padding: 16px 0; }
 .skeleton-row { display: grid; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .skeleton-row > span:first-child { font-weight: 600; }
@@ -221,6 +247,11 @@ footer { margin-top: 48px; padding: 24px 0; border-top: 1px solid var(--line); d
   .app-shell { max-width: 600px; padding: 0 24px; }
   .topbar-end .eyebrow { display: none; }
   .today-box { padding: 24px 16px; }
+  .brief-section { grid-template-columns: minmax(0, 1fr); }
+  .condition-rail { padding: 24px 16px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .condition-level { font-size: 32px; margin-bottom: 12px; }
+  .plan-main { padding: 24px 16px; }
+  .plan-title { font-size: 26px; }
   .week-summary { padding: 0 16px; }
   .check-in-grid { grid-template-columns: minmax(0, 1fr); }
   .brief-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }

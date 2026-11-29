@@ -152,6 +152,14 @@ export function conditionReasons(checkIn, facts, today = localDate()) {
   return reasons;
 }
 
+// "30 min easy upper pull: band rows and seated rows, RPE 5." → a short headline and its detail.
+export function splitPlan(text) {
+  const at = text.indexOf(': ');
+  if (at < 1 || at > 60) return { title: text, detail: '' };
+  const detail = text.slice(at + 2).trim();
+  return { title: text.slice(0, at), detail: detail.charAt(0).toUpperCase() + detail.slice(1) };
+}
+
 const EXERCISES = Object.freeze({
   legs: ['bodyweight squats', 'reverse lunges', 'glute bridges'],
   'upper push': ['push-ups', 'light dumbbell press', 'wall push-ups', 'incline push-ups'],

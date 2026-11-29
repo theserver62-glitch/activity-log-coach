@@ -3,7 +3,7 @@ import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
 import './styles.css';
 import { coachAI, friendlyError } from './ai.js';
-import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS, CONDITION, conditionReasons } from './brief.js';
+import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS, CONDITION, conditionReasons, splitPlan } from './brief.js';
 import { delayedDeviceMessage } from './loading.js';
 import { loadState, saveState, validWorkout, validCheckIn } from './store.js';
 
@@ -231,7 +231,13 @@ function renderBrief(brief, elapsedMs) {
   const rows = element('dl', undefined, 'brief-rows');
   for (const [key, label] of [['today', 'Today'], ['avoid', 'Avoid'], ['meal', 'Meal']]) {
     const row = element('div', undefined, `brief-row ${key}`);
-    row.append(element('dt', label), element('dd', brief[key]));
+    const value = element('dd');
+    if (key === 'today') {
+      const { title, detail } = splitPlan(brief.today);
+      value.append(element('span', title, 'plan-title'));
+      if (detail) value.append(element('span', detail, 'plan-detail'));
+    } else value.textContent = brief[key];
+    row.append(element('dt', label), value);
     rows.append(row);
   }
   body.append(rows);
@@ -281,7 +287,10 @@ $('#check-in-form').addEventListener('submit', async event => {
   const count = recentWorkouts(state.logs).length;
   const facts = recoveryFacts(state.logs, state.checkIn, localDate());
   $('#condition-level').textContent = CONDITION[facts.readiness];
-  $('#condition-reasons').replaceChildren(...conditionReasons(state.checkIn, facts).map(({ text, ok }) => element('li', ok ? `${text} ✓` : text, ok ? 'ok' : undefined)));
+  const reasons = conditionReasons(state.checkIn, facts);
+  // At a glance: each fact alone. The thresholds behind it sit under 'How it's decided'.
+  $('#condition-facts').replaceChildren(...reasons.map(({ text, ok }) => element('li', ok ? `${text.split(' · ')[0]} ✓` : text.split(' · ')[0], ok ? 'ok' : undefined)));
+  $('#condition-reasons').replaceChildren(...reasons.map(({ text, ok }) => element('li', ok ? `${text} ✓` : text, ok ? 'ok' : undefined)));
   $('#checkin-summary').textContent = `Same rules every day, set in code · RPE = effort, 1–10 · plan uses this${note ? ', your note' : ''} + your last 7 days (${count} workout${count === 1 ? '' : 's'})`;
   $('#checkin-status').hidden = true;
   $('#done-row').hidden = true;

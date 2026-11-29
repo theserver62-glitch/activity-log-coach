@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, CONDITION, buildPrompt, checkBrief, conditionReasons, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
+import { AREAS, CONDITION, buildPrompt, checkBrief, conditionReasons, splitPlan, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
 
 const logs = [
   { date: '2026-11-23', type: 'strength', bodyArea: 'legs', title: 'Squats 5x5 heavy', minutes: 50, rpe: 9 },
@@ -369,4 +369,11 @@ test('I did this workout logs the shown plan as a valid workout for today', () =
   assert.deepEqual(rest, { type: 'other', bodyArea: 'cardio', minutes: 15, rpe: 3, date: saturday, title: 'Easy walk or mobility' });
   // Unreadable text falls back to the plan's own numbers.
   assert.equal(plannedWorkout(undefined, facts, saturday).minutes, 20);
+});
+
+test('splitPlan gives a short headline and its detail, and leaves plans without one whole', () => {
+  assert.deepEqual(splitPlan('30 min easy upper pull: band rows and seated rows, RPE 5.'), { title: '30 min easy upper pull', detail: 'Band rows and seated rows, RPE 5.' });
+  assert.deepEqual(splitPlan('Walk for 20 minutes.'), { title: 'Walk for 20 minutes.', detail: '' });
+  const long = `${'Easy '.repeat(14)}walk: then stretch.`;
+  assert.deepEqual(splitPlan(long), { title: long, detail: '' });
 });
