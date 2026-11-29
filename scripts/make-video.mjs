@@ -8,9 +8,10 @@ const FONT = 'C\\:/Windows/Fonts/segoeui.ttf'; // Colon escaped for FFmpeg's fil
 
 export function editTimeline(timeline, rawDuration) {
   if (!Array.isArray(timeline) || !timeline.length) throw new Error('Timeline must be a nonempty array.');
-  // The recorded video can run about 1% shorter than wall-clock time; spread small drift instead of rejecting the take.
+  // The recorded video can run a little shorter or longer than wall-clock time (about 1-2%); spread small
+  // drift instead of rejecting the take, so captions and voice land on the frames they describe.
   const last = timeline.at(-1).t;
-  if (Number.isFinite(last) && last > rawDuration + 0.25 && last <= rawDuration * 1.03) {
+  if (Number.isFinite(last) && Math.abs(last - rawDuration) > 0.25 && last <= rawDuration * 1.03 && last >= rawDuration * 0.97) {
     timeline = timeline.map(event => ({ ...event, t: event.t * rawDuration / last }));
   }
   const cuts = [];

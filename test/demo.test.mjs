@@ -39,6 +39,9 @@ test('small clock drift is spread over the take; a mismatched recording still fa
   assert.deepEqual(edit.kept, [[0, 100]]);
   assert.equal(edit.captions[1].start, 3 + 50);
   assert.throws(() => editTimeline(take, 90), /extends past the raw video/);
+  // A video that runs longer than the clock is stretched the other way.
+  const long = editTimeline([{ t: 0, caption: 'Opening' }, { t: 49, caption: 'Cloud' }, { t: 98, caption: '', end: true }], 100);
+  assert.equal(long.captions[1].start, 3 + 50);
 });
 
 test('saved failed recordings cannot be presented as a completed demo', () => {
