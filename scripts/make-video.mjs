@@ -37,6 +37,9 @@ export function editTimeline(timeline, rawDuration) {
     if (event.end) end = event.t;
   }
   if (cutStart !== undefined) throw new Error('The download cut has no cutEnd.');
+  // Before the first caption the recorder clears storage and reloads twice; that flash is setup, not the demo.
+  const opening = timeline.find(event => event.caption.trim())?.t ?? 0;
+  if (opening > 0) cuts.unshift([0, opening]);
   // Allow a small frame-rounding difference between Date.now() and the encoder.
   if (previous > rawDuration + 0.25) throw new Error('Timeline extends past the raw video. Use the matching recording.');
   const inputEnd = Math.min(end ?? rawDuration, rawDuration);

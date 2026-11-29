@@ -50,3 +50,10 @@ test('saved failed recordings cannot be presented as a completed demo', () => {
     { t: 5, caption: '', failed: true, message: 'Cloud request failed' },
   ], 6), /Recording failed: Cloud request failed/);
 });
+
+test('the setup before the first caption is cut, so the video opens on the first scene', () => {
+  const edit = editTimeline([{ t: 0.6, caption: 'Opening' }, { t: 10.6, caption: 'Next' }, { t: 20.6, caption: '', end: true }], 20.6);
+  assert.deepEqual(edit.kept, [[0.6, 20.6]]);
+  assert.equal(edit.captions[0].start, 3);
+  assert.equal(edit.captions[1].start, 13);
+});
