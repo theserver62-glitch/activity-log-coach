@@ -59,6 +59,7 @@ svg { flex-shrink: 0; }
 .link-button { min-height: 44px; padding: 8px 0; background: none; border: 0; border-radius: 0; }
 .based-on { margin-top: 4px; }
 .condition { margin-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.condition-why { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
 .condition-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .condition-label { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 #condition-level { font: 800 var(--fs-lead)/1.3 var(--font-head); letter-spacing: -.02em; }

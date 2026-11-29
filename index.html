@@ -77,11 +77,11 @@
 
           <section class="brief-section" aria-labelledby="brief-title">
             <div class="box-head"><h2 id="brief-title" tabindex="-1">Today’s plan</h2><button class="link-button" id="edit-checkin" type="button">Edit check-in</button></div>
-            <div class="condition">
-              <p class="condition-head"><span class="condition-label">Today’s condition</span> <strong id="condition-level"></strong></p>
+            <details class="condition" id="condition">
+              <summary><span class="condition-head"><span class="condition-label">Today’s condition</span> <strong id="condition-level"></strong></span><span class="condition-why">Why <span class="chev" aria-hidden="true">›</span></span></summary>
               <ul class="condition-reasons" id="condition-reasons"></ul>
               <p class="based-on secondary" id="checkin-summary"></p>
-            </div>
+            </details>
             <p class="start-chip" id="brief-start">Start here today</p>
             <div class="proof"><span class="source-badge" id="source-badge" role="status">◌ Checking on-device model</span><span class="generation-meta" id="generation-meta" hidden></span><span class="source-help" id="source-help" hidden></span></div>
             <div id="brief-result" aria-live="polite" aria-atomic="true"><div class="brief-placeholder"><p>Your plan appears here</p><p class="secondary">Tell us how you feel, then press See today’s plan.</p></div></div>

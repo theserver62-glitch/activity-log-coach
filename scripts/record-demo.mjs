@@ -162,6 +162,8 @@ try {
   await page.getByRole('slider', { name: 'Energy', exact: true }).press('ArrowRight');
   await pause(1500);
   await generate(page, 'Made on this device');
+  // The reasons are folded by default; open them the way a person would.
+  await page.locator('#condition > summary').click();
   await holdScene(localStart, 30);
 
   // Close the loop: the plan becomes a log entry, and This week shows where the week goes next.
