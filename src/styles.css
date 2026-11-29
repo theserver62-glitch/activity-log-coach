@@ -48,7 +48,7 @@ h3 { font-size: var(--fs-body); font-weight: 600; line-height: 1.5; }
 a { color: var(--link); }
 svg { flex-shrink: 0; }
 .secondary { color: var(--ink-2); }
-.eyebrow, .badge, .note-count, .cloud-status, .disclaimer,
+.eyebrow, .badge, .cloud-status, .disclaimer,
 .sample-footnote, .adjustment-note { font-size: var(--fs-cap); color: var(--ink-2); }
 
 /* Step numbers carry the reading order; they are decoration for sighted users only. */
@@ -221,8 +221,7 @@ summary:hover { background: var(--field); }
 .add-workout[open] summary { margin-bottom: 16px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 16px; }
 label { min-width: 0; }
-.form-grid label, .note-label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
-.note-label .secondary { font-weight: 400; }
+.form-grid label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
 input:not([type='radio'], [type='checkbox'], [type='range']), select, textarea { width: 100%; min-width: 0; max-width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--field); font-weight: 400; }
 input[type='date'] { appearance: none; }
 textarea { resize: vertical; min-height: 48px; }
@@ -248,8 +247,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 24px; heigh
 input[type='range']::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line-strong); }
 input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--ink); }
 .range-labels { display: none; }
-.note-count { display: none; text-align: right; margin-top: 4px; }
-.note-label:focus-within + .note-count { display: block; } /* the limit only matters while typing */
 .primary-button { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 8px; padding: 12px 24px; min-height: 56px; background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600; font-size: var(--fs-em); }
 .primary-button::after { content: '→'; margin-left: 8px; }
 .primary-button:hover { filter: brightness(.92); }
@@ -290,6 +287,10 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 .note-details summary { justify-content: flex-start; color: var(--ink-2); font-weight: 600; }
 .note-details summary .secondary { font-weight: 400; }
 .note-details[open] summary { margin-bottom: 8px; }
+/* Plain checkboxes in a wrapping row: no chips or boxes. 44px rows keep each one easy to hit. */
+.note-options { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.note-options label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.note-options input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
 .ai-settings { position: relative; }
 .ai-settings > summary { gap: 8px; padding: 0 8px; font-size: var(--fs-cap); }
 /* The one floating surface: a dropdown needs a shadow to read as above the page. */

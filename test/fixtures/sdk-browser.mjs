@@ -40,7 +40,7 @@ const service = createAIService({ env, sdk: {
   // The real reCAPTCHA provider needs a real page and project; tested separately by stubs.
   initializeAppCheck: () => ({}), ReCaptchaEnterpriseProvider: class {},
 } });
-const request = { logs: [], checkIn: { sleep: 5, soreness: 7, energy: 'low', note: '' }, today: '2026-11-24' };
+const request = { logs: [], checkIn: { sleep: 5, soreness: 7, energy: 'low', notes: [] }, today: '2026-11-24' };
 assert.equal((await service.generateBrief(request)).inferenceSource, 'on_device');
 assert.equal(localCalls, 1);
 assert.equal(networkCalls, 0);

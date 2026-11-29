@@ -6,7 +6,7 @@ import { createAIService, BRIEF_SCHEMA, MODEL_OPTIONS, CLOUD_MODEL } from '../sr
 const env = Object.fromEntries(['API_KEY', 'AUTH_DOMAIN', 'PROJECT_ID', 'APP_ID', 'MESSAGING_SENDER_ID', 'STORAGE_BUCKET'].map(key => [`VITE_FIREBASE_${key}`, 'test-only']));
 env.VITE_APPCHECK_SITE_KEY = 'test-only';
 const output = JSON.stringify({ today: 'Walk, 20 minutes', avoid: 'Heavy legs after RPE 9 squats', meal: 'Tofu rice bowl', why: 'Low energy' });
-const input = { logs: [], checkIn: { sleep: 5, soreness: 7, energy: 'low', note: '' }, today: '2026-11-24' };
+const input = { logs: [], checkIn: { sleep: 5, soreness: 7, energy: 'low', notes: [] }, today: '2026-11-24' };
 
 function harness({ status = 'available', online = true, source = 'on_device', config = env, reply = output } = {}) {
   const calls = [];
@@ -140,7 +140,7 @@ test('native, SDK local and cloud replies all pass the same recovery guard', asy
   const reply = JSON.stringify({ today: 'Rest, 0 minutes', avoid: 'Avoid upper push from Nov 18.', why: 'You are exhausted.', meal: 'Tofu rice bowl' });
   for (const options of [{ config: {} }, {}, { status: 'unavailable', source: 'in_cloud' }]) {
     const { service, calls } = harness({ ...options, reply });
-    const result = await service.generateBrief({ ...input, allowCloud: true, logs: [{ date: '2026-11-23', bodyArea: 'legs', type: 'strength', rpe: 9, minutes: 50 }], checkIn: { sleep: 7, soreness: 3, energy: 'okay', note: '' } });
+    const result = await service.generateBrief({ ...input, allowCloud: true, logs: [{ date: '2026-11-23', bodyArea: 'legs', type: 'strength', rpe: 9, minutes: 50 }], checkIn: { sleep: 7, soreness: 3, energy: 'okay', notes: [] } });
     assert.match(result.today, /upper push.*20-40 min, RPE 4-6/);
     assert.match(result.avoid, /legs.*RPE 9 yesterday/);
     assert.doesNotMatch(result.why, /exhausted/);
@@ -232,7 +232,7 @@ test('native, SDK and cloud preserve valid Today variety, tidy Meal, and human d
   const reply = JSON.stringify({ today: todayLine, avoid: 'bad', why: 'bad', meal: 'How about a yummy lentil soup sounds great!' });
   for (const options of [{ config: {} }, {}, { status: 'unavailable', source: 'in_cloud' }]) {
     const { service } = harness({ ...options, reply });
-    const result = await service.generateBrief({ ...input, allowCloud: true, logs: [{ date: '2026-11-23', bodyArea: 'legs', title: 'squats', rpe: 9 }], checkIn: { sleep: 7, soreness: 3, energy: 'okay', note: '' } });
+    const result = await service.generateBrief({ ...input, allowCloud: true, logs: [{ date: '2026-11-23', bodyArea: 'legs', title: 'squats', rpe: 9 }], checkIn: { sleep: 7, soreness: 3, energy: 'okay', notes: [] } });
     assert.equal(result.today, todayLine);
     assert.equal(result.meal, 'Lentil soup.');
     assert.equal(result.avoid, 'Skip hard legs — squats at RPE 9 yesterday.');

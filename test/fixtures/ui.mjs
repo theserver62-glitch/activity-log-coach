@@ -48,7 +48,7 @@ export async function appHarness({ local = true, logs = [], checkIn = {} } = {})
   const clock = fakeClock();
   const warmups = [];
   const pending = [];
-  const state = { logs, checkIn: { date: brief.localDate(), sleep: 7, soreness: 3, energy: 'okay', note: '', ...checkIn }, allowCloud: !local, notice: '' };
+  const state = { logs, checkIn: { date: brief.localDate(), sleep: 7, soreness: 3, energy: 'okay', notes: [], ...checkIn }, allowCloud: !local, notice: '' };
   const coachAI = {
     cloudConfigured: true,
     getDeviceStatus: async () => local ? 'available' : 'downloadable',

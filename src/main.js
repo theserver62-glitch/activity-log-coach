@@ -198,7 +198,8 @@ async function refreshDevice() {
 
 function readCheckIn() {
   const form = new FormData($('#check-in-form'));
-  return { date: localDate(), sleep: Number(form.get('sleep')), soreness: Number(form.get('soreness')), energy: energyLevels[Number(form.get('energy'))], note: String(form.get('note')).slice(0, 140) };
+  return { date: localDate(), sleep: Number(form.get('sleep')), soreness: Number(form.get('soreness')), energy: energyLevels[Number(form.get('energy'))],
+    notes: [...document.querySelectorAll('input[name="notes"]:checked')].map(input => input.value) };
 }
 
 function updateCheckIn() {
@@ -209,7 +210,6 @@ function updateCheckIn() {
   $('#sleep').setAttribute('aria-valuetext', `${$('#sleep').value} hours`);
   $('#soreness-value').textContent = `${$('#soreness').value}/10`;
   $('#soreness').setAttribute('aria-valuetext', `${$('#soreness').value} out of 10`);
-  $('#note-count').textContent = `${$('#note').value.length} / 140`;
   const value = readCheckIn();
   if ($('#check-in-form').checkValidity() && validCheckIn(value)) { state.checkIn = value; persist(); }
 }
@@ -307,7 +307,7 @@ $('#check-in-form').addEventListener('submit', async event => {
   if (activeRequest) return;
   updateCheckIn();
   if (!validCheckIn(state.checkIn)) return;
-  const { energy, sleep, soreness, note } = state.checkIn;
+  const { energy, sleep, soreness, notes } = state.checkIn;
   const count = recentWorkouts(state.logs).length;
   const facts = recoveryFacts(state.logs, state.checkIn, localDate());
   $('#condition-level').textContent = CONDITION[facts.readiness];
@@ -320,7 +320,7 @@ $('#check-in-form').addEventListener('submit', async event => {
     return item;
   }));
   $('#condition-reasons').replaceChildren(...reasons.map(({ text, ok }) => element('li', ok ? `${text} ✓` : text, ok ? 'ok' : undefined)));
-  $('#checkin-summary').textContent = `Same rules every day, set in code · RPE = effort, 1–10 · plan uses this${note ? ', your note' : ''} + your last 7 days (${count} workout${count === 1 ? '' : 's'})`;
+  $('#checkin-summary').textContent = `Same rules every day, set in code · RPE = effort, 1–10 · plan uses this${notes.length ? ', your notes' : ''} + your last 7 days (${count} workout${count === 1 ? '' : 's'})`;
   $('#checkin-status').hidden = true;
   $('#done-row').hidden = true;
   setToday('brief');
@@ -452,7 +452,7 @@ $('#workout-date').max = localDate();
 $('#sleep').value = Math.min(10, Math.max(3, Math.round(state.checkIn.sleep * 2) / 2));
 $('#soreness').value = state.checkIn.soreness;
 $('#energy').value = energyLevels.indexOf(state.checkIn.energy);
-$('#note').value = state.checkIn.note;
+for (const input of document.querySelectorAll('input[name="notes"]')) input.checked = state.checkIn.notes.includes(input.value);
 $('#storage-notice').textContent = state.notice;
 $('#storage-notice').hidden = !state.notice;
 renderLogs(); renderPrivacy(); updateCheckIn(); renderNetwork(); showView();

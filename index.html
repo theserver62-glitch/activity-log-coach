@@ -64,9 +64,16 @@
                 </div>
               </div>
               <details class="note-details" id="note-details">
-                <summary>Add a note <span class="secondary">(optional)</span><span class="chev" aria-hidden="true">›</span></summary>
-                <label class="note-label" for="note"><span class="sr-only">Note</span><textarea id="note" name="note" rows="2" maxlength="140" placeholder="A stiff shoulder, a long day…" aria-describedby="note-count"></textarea></label>
-                <p class="secondary note-count" id="note-count">0 / 140</p>
+                <summary>Anything else? <span class="secondary">(optional)</span><span class="chev" aria-hidden="true">›</span></summary>
+                <!-- Choices, not a text box: nothing typed reaches the model. Values match NOTE_OPTIONS in brief.js. -->
+                <fieldset class="note-options">
+                  <legend class="sr-only">Anything else today</legend>
+                  <label><input type="checkbox" name="notes" value="short-time" />Short on time</label>
+                  <label><input type="checkbox" name="notes" value="no-equipment" />No equipment</label>
+                  <label><input type="checkbox" name="notes" value="stiff-shoulder" />Stiff shoulder</label>
+                  <label><input type="checkbox" name="notes" value="sore-back" />Sore lower back</label>
+                  <label><input type="checkbox" name="notes" value="sore-knee" />Sore knee</label>
+                </fieldset>
               </details>
 
               <p class="checkin-status" id="checkin-status" role="status" hidden></p>

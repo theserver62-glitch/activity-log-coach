@@ -1,9 +1,9 @@
-import { AREAS, isDate, localDate } from './brief.js';
+import { AREAS, isDate, localDate, validNotes } from './brief.js';
 
 export const STORAGE_KEY = 'activity-log-coach.v1';
 export const TYPES = ['strength', 'run', 'ride', 'swim', 'yoga', 'other'];
 export { AREAS };
-export const defaultCheckIn = () => ({ date: localDate(), sleep: 7, soreness: 3, energy: 'okay', note: '' });
+export const defaultCheckIn = () => ({ date: localDate(), sleep: 7, soreness: 3, energy: 'okay', notes: [] });
 
 export function sampleWorkouts(today = new Date()) {
   const dateFor = daysAgo => {
@@ -27,7 +27,7 @@ export function validWorkout(log) {
 export function validCheckIn(value) {
   return value && isDate(value.date) && Number.isFinite(value.sleep) && value.sleep >= 0 && value.sleep <= 24
     && Number.isInteger(value.soreness) && value.soreness >= 0 && value.soreness <= 10
-    && ['low', 'okay', 'high'].includes(value.energy) && typeof value.note === 'string';
+    && ['low', 'okay', 'high'].includes(value.energy) && validNotes(value.notes);
 }
 
 export function loadState(storage) {
@@ -49,10 +49,12 @@ export function loadState(storage) {
       id: log.id, type: log.type, bodyArea: log.bodyArea, minutes: log.minutes, rpe: log.rpe, date: log.date,
       sample: log.sample === true, ...(typeof log.title === 'string' ? { title: log.title.slice(0, 80) } : {}),
     }));
+    // Check-ins saved before notes became choices carry free text: keep today's values, drop the text.
+    const { note, ...saved } = parsed.checkIn ?? {};
+    const checkIn = { notes: [], ...saved };
     return {
       logs, allowCloud: parsed.allowCloud === true,
-      checkIn: validCheckIn(parsed.checkIn) && parsed.checkIn.date === localDate()
-        ? { ...parsed.checkIn, note: parsed.checkIn.note.slice(0, 140) } : defaultCheckIn(),
+      checkIn: validCheckIn(checkIn) && checkIn.date === localDate() ? checkIn : defaultCheckIn(),
       notice: logs.length === parsed.logs.length ? '' : 'Some saved workouts could not be read. Your other entries are ready.',
     };
   } catch {
