@@ -32,7 +32,7 @@
       </div></header>
       <div class="intro">
         <h1 tabindex="-1">Today</h1>
-        <p class="lead secondary">Your last 7 days + how you feel → today’s plan and your week’s next step.</p>
+        <p class="lead secondary">Your workout log + how you feel → today’s condition, today’s plan, and your week’s next step.</p>
       </div>
       <p id="storage-notice" class="notice secondary" role="status" hidden></p>
       <p id="network-status" class="notice" role="status" hidden></p>
@@ -77,7 +77,11 @@
 
           <section class="brief-section" aria-labelledby="brief-title">
             <div class="box-head"><h2 id="brief-title" tabindex="-1">Today’s plan</h2><button class="link-button" id="edit-checkin" type="button">Edit check-in</button></div>
-            <p class="based-on secondary" id="checkin-summary"></p>
+            <div class="condition">
+              <p class="condition-head"><span class="condition-label">Today’s condition</span> <strong id="condition-level"></strong></p>
+              <ul class="condition-reasons" id="condition-reasons"></ul>
+              <p class="based-on secondary" id="checkin-summary"></p>
+            </div>
             <p class="start-chip" id="brief-start">Start here today</p>
             <div class="proof"><span class="source-badge" id="source-badge" role="status">◌ Checking on-device model</span><span class="generation-meta" id="generation-meta" hidden></span><span class="source-help" id="source-help" hidden></span></div>
             <div id="brief-result" aria-live="polite" aria-atomic="true"><div class="brief-placeholder"><p>Your plan appears here</p><p class="secondary">Tell us how you feel, then press See today’s plan.</p></div></div>

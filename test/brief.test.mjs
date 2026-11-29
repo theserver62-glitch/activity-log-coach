@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, buildPrompt, checkBrief, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
+import { AREAS, CONDITION, buildPrompt, checkBrief, conditionReasons, parseBrief, plannedWorkout, recentWorkouts, recoveryFacts, isDate, humanDate, humanizeDates, tidyMeal, weekNext, weekSummary } from '../src/brief.js';
 
 const logs = [
   { date: '2026-11-23', type: 'strength', bodyArea: 'legs', title: 'Squats 5x5 heavy', minutes: 50, rpe: 9 },
@@ -55,6 +55,18 @@ test('readiness and RPE thresholds are inclusive as specified', () => {
   assert.equal(recoveryFacts([], { ...rested, sleep: 7, soreness: 3 }, today).readiness, 'high');
   assert.equal(recoveryFacts([], { ...rested, soreness: 4 }, today).readiness, 'moderate');
   for (const rpe of [4, 5, 7, 8, 10]) assert.equal(recoveryFacts([session('cardio', today, rpe)], rested, today).avoidAreas.length, rpe >= 8 ? 1 : 0);
+});
+
+test('condition reasons use the readiness thresholds and name every hard area', () => {
+  const reasons = checkIn => { const facts = recoveryFacts([session('legs')], checkIn, today); return [CONDITION[facts.readiness], conditionReasons(checkIn, facts, today)]; };
+  const [level, list] = reasons({ energy: 'okay', sleep: 6, soreness: 4 });
+  assert.equal(level, 'Go easy');
+  assert.deepEqual(list.map(r => r.text), ['Sleep 6 h · 7 h+ to train hard', 'Soreness 4/10 · 3 or less to train hard', 'Energy okay · high to train hard', 'Legs hard yesterday (RPE 9) · ready tomorrow']);
+  assert.equal(reasons({ energy: 'high', sleep: 5.5, soreness: 2 })[1][0].text, 'Sleep 5.5 h · under 6 h means recover');
+  assert.equal(reasons({ energy: 'high', sleep: 5.5, soreness: 2 })[0], 'Recover');
+  const fresh = recoveryFacts([], { energy: 'high', sleep: 7, soreness: 3 }, today);
+  assert.equal(CONDITION[fresh.readiness], 'Ready to train');
+  assert.ok(conditionReasons({ energy: 'high', sleep: 7, soreness: 3 }, fresh, today).every(r => r.ok));
 });
 
 test('facts deduplicate areas deterministically without mutating input', () => {

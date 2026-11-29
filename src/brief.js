@@ -126,12 +126,30 @@ export function weekNext(summary, today = localDate()) {
   if (cardioLeft > 0) parts.push(`${cardioLeft} min of cardio to go`);
   const strengthLeft = WEEK_TARGETS.strengthDays - summary.strengthDays;
   if (strengthLeft > 0) parts.push(`${strengthLeft} more strength day${strengthLeft > 1 ? 's' : ''}`);
-  for (const { area, readyOn } of summary.recovering) {
-    const when = readyOn === addDays(today, 1) ? 'tomorrow'
-      : new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date(`${readyOn}T12:00:00`));
-    parts.push(`${area} ready again ${when}`);
-  }
+  for (const { area, readyOn } of summary.recovering) parts.push(`${area} ready again ${readyWhen(readyOn, today)}`);
   return parts.length ? `Next: ${parts.join(' · ')}.` : 'On track this week. Keep it steady.';
+}
+
+const readyWhen = (readyOn, today) => readyOn === addDays(today, 1) ? 'tomorrow'
+  : new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date(`${readyOn}T12:00:00`));
+
+export const CONDITION = Object.freeze({ low: 'Recover', moderate: 'Go easy', high: 'Ready to train' });
+
+// Why today's condition is what it is: each factor with the same thresholds recoveryFacts uses.
+export function conditionReasons(checkIn, facts, today = localDate()) {
+  const { sleep, soreness, energy } = checkIn;
+  const reasons = [
+    sleep < 6 ? { text: `Sleep ${sleep} h · under 6 h means recover` }
+      : sleep < 7 ? { text: `Sleep ${sleep} h · 7 h+ to train hard` } : { text: `Sleep ${sleep} h`, ok: true },
+    soreness >= 7 ? { text: `Soreness ${soreness}/10 · 7+ means recover` }
+      : soreness > 3 ? { text: `Soreness ${soreness}/10 · 3 or less to train hard` } : { text: `Soreness ${soreness}/10`, ok: true },
+    energy === 'low' ? { text: 'Energy low · means recover' }
+      : energy === 'high' ? { text: 'Energy high', ok: true } : { text: `Energy ${energy} · high to train hard` },
+  ];
+  for (const { area, date, rpe } of facts.avoidAreas) {
+    reasons.push({ text: `${area.charAt(0).toUpperCase()}${area.slice(1)} hard ${humanDate(date, today)} (RPE ${rpe}) · ready ${readyWhen(addDays(date, 2), today)}` });
+  }
+  return reasons;
 }
 
 const EXERCISES = Object.freeze({

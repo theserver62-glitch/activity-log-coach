@@ -3,7 +3,7 @@ import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
 import './styles.css';
 import { coachAI, friendlyError } from './ai.js';
-import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS } from './brief.js';
+import { localDate, recentWorkouts, humanDate, humanizeDates, recoveryFacts, plannedWorkout, weekSummary, weekNext, WEEK_TARGETS, CONDITION, conditionReasons } from './brief.js';
 import { delayedDeviceMessage } from './loading.js';
 import { loadState, saveState, validWorkout, validCheckIn } from './store.js';
 
@@ -279,7 +279,10 @@ $('#check-in-form').addEventListener('submit', async event => {
   if (!validCheckIn(state.checkIn)) return;
   const { energy, sleep, soreness, note } = state.checkIn;
   const count = recentWorkouts(state.logs).length;
-  $('#checkin-summary').textContent = `Based on: Energy ${titleCase(energy)} · Sleep ${sleep} h · Soreness ${soreness}/10${note ? ' · your note' : ''} + your last 7 days (${count} workout${count === 1 ? '' : 's'})`;
+  const facts = recoveryFacts(state.logs, state.checkIn, localDate());
+  $('#condition-level').textContent = CONDITION[facts.readiness];
+  $('#condition-reasons').replaceChildren(...conditionReasons(state.checkIn, facts).map(({ text, ok }) => element('li', ok ? `${text} ✓` : text, ok ? 'ok' : undefined)));
+  $('#checkin-summary').textContent = `Same rules every day, set in code · RPE = effort, 1–10 · plan uses this${note ? ', your note' : ''} + your last 7 days (${count} workout${count === 1 ? '' : 's'})`;
   $('#checkin-status').hidden = true;
   $('#done-row').hidden = true;
   setToday('brief');

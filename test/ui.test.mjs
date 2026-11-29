@@ -176,7 +176,9 @@ test('I did this workout adds the shown plan to this week once, and Undo removes
   assert.equal(app.get('#week-strip').children.length, 7);
   const request = app.submit();
   assert.equal(app.get('.workspace').attributes.get('data-view'), 'brief');
-  assert.match(app.get('#checkin-summary').textContent, /\+ your last 7 days \(3 workouts\)$/);
+  assert.match(app.get('#checkin-summary').textContent, /^Same rules every day, set in code[\s\S]*\+ your last 7 days \(3 workouts\)$/);
+  assert.match(app.get('#condition-level').textContent, /^(Recover|Go easy)$/); // yesterday's RPE 9 legs rule out Ready to train
+  assert.ok(app.get('#condition-reasons').children.some(li => li.textContent === 'Legs hard yesterday (RPE 9) · ready tomorrow'));
   app.pending[0].resolve({ ...reply, today: '30 min easy upper pull: band rows and seated rows, RPE 5.' });
   await request;
   assert.equal(app.get('#done-row').hidden, false);
