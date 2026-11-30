@@ -4,8 +4,10 @@
 import { AREAS, WEEK_TARGETS, humanDate, humanizeDates, localDate, recentWorkouts, weekSummary } from './brief.js';
 
 export const REPORT_SECTIONS = Object.freeze(['overview', 'injury', 'direction', 'tryNext']);
-// The prompt asks for under 160 characters; a little longer still displays whole instead of being cut.
-const ITEM_LIMIT = 200;
+// The prompt asks for under 160 characters; up to 240 still displays whole. The schema allows more (320) so the
+// model is never cut mid-word by the constraint; anything over 240 is dropped, not truncated.
+const ITEM_LIMIT = 240;
+export const REPORT_SCHEMA_LIMIT = 320;
 const BANNED = /diagnos|you (?:have|'ve got|might have) (?:a |an )?(?:tear|strain|sprain|tendinitis|tendonitis|injury|fracture|condition)|medication|medicine|ibuprofen|painkiller|supplement|steroid|creatine|\d{4}-\d{2}-\d{2}|https?:|www\./i;
 // Overview and Direction state facts about the week, so their numbers must come from the data the model was given.
 const FACT_SECTIONS = ['overview', 'direction'];
@@ -51,7 +53,15 @@ Return only the four JSON fields.`;
 }
 
 // prompt: the exact prompt sent, so every number in Overview and Direction can be traced to it.
-export function parseReport(raw, prompt, today = localDate()) {
+// Claims about this week that the code can check: back-to-back hard days, high soreness, a repeated area name.
+function contradicts(item, facts, checkIn) {
+  const lower = item.toLowerCase();
+  if (/back[- ]to[- ]back|consecutive (?:hard )?days/.test(lower) && !facts.backToBackHardDays) return true;
+  if (/(?:high|severe|significant|very) soreness|very sore/.test(lower) && !(Number(checkIn?.soreness) >= 7)) return true;
+  return AREAS.some(area => lower.includes(`${area} and ${area}`));
+}
+
+export function parseReport(raw, prompt, today = localDate(), facts, checkIn) {
   if (typeof raw !== 'string' || !raw.trim() || raw.length > 24000) throw new Error('The answer was not readable. Please try again.');
   const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   let data;
@@ -66,6 +76,7 @@ export function parseReport(raw, prompt, today = localDate()) {
       .filter(item => typeof item === 'string' && clean(item, 24000).length <= ITEM_LIMIT && !BANNED.test(item))
       .map(item => clean(humanizeDates(item, today), ITEM_LIMIT))
       .filter(item => item && (!FACT_SECTIONS.includes(key) || (item.match(/\d+(?:\.\d+)?/g) ?? []).every(n => known.has(Number(n)))))
+      .filter(item => !facts || !contradicts(item, facts, checkIn))
       .slice(0, 3);
     if (!items.length) throw new Error('The answer was incomplete. Please try again.');
     report[key] = items;

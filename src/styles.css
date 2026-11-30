@@ -63,13 +63,33 @@ svg { flex-shrink: 0; }
 .intro { padding: 16px 0 12px; }
 .intro h1:focus { outline: none; }
 .intro .lead { margin-top: 4px; font-size: var(--fs-em); }
-.app-shell:has(.workspace[data-view='week']) .intro { display: none; }
+.app-shell:has(.workspace[data-view='week']) .intro,
+.app-shell:has(.workspace[data-view='report']) .intro { display: none; }
 .workspace { display: grid; gap: 24px; align-items: start; }
 .workspace[data-view='checkin'] .brief-section,
 .workspace[data-view='brief'] #check-in,
 .workspace[data-view='week'] .today-box,
 .workspace[data-view='week'] .week-summary,
-.workspace:not([data-view='week']) .week { display: none; }
+.workspace[data-view='report'] .today-box,
+.workspace[data-view='report'] .week-summary,
+.workspace:not([data-view='week']) .week,
+.workspace:not([data-view='report']) .report { display: none; }
+/* AI report: section names in a vertical tab list on the left, the chosen section on the right. */
+.report { display: grid; gap: 16px; min-width: 0; padding-top: 8px; }
+.report-make { max-width: 360px; }
+.report-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 32px; align-items: start; }
+.report-tabs { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); padding-right: 16px; }
+.report-tabs [role='tab'] { min-height: 48px; padding: 0 12px; text-align: left; background: transparent; border: 0; border-left: 3px solid transparent; font-weight: 600; color: var(--ink-2); }
+.report-tabs [role='tab'][aria-selected='true'] { color: var(--ink); border-left-color: var(--ink); }
+.report-tabs [role='tab']:hover { background: var(--field); }
+.report-list { margin: 0; padding-left: 20px; display: grid; gap: 12px; font-size: var(--fs-em); line-height: 1.5; }
+.report-meta { grid-column: 2; }
+.report-link { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; }
+@media (max-width: 640px) {
+  .report-body { grid-template-columns: 1fr; }
+  .report-tabs { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .report-meta { grid-column: 1; }
+}
 /* No boxed surfaces (11/30): space and thin lines split sections. The one card is This week on Today,
    because tapping it opens another screen. */
 .today-box { min-width: 0; }

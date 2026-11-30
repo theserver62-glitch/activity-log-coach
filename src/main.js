@@ -15,7 +15,9 @@ let activeRequest;
 let requestNumber = 0;
 let displayedSource;
 let todayView = 'checkin';
-let onWeek = globalThis.location?.hash === '#week';
+// Screens beyond Today live at #week and #report, so the browser back button works.
+const screenFor = hash => (hash === '#week' ? 'week' : hash === '#report' ? 'report' : undefined);
+let screen = screenFor(globalThis.location?.hash);
 let shownBrief;
 let loggedId;
 const titleCase = text => text.charAt(0).toUpperCase() + text.slice(1);
@@ -39,7 +41,7 @@ function persist() {
 // Two screens. Today's box first asks ('checkin'), then shows the plan in the same place ('brief');
 // This week ('week', URL #week) is its own screen, so the browser back button returns to Today.
 function showView() {
-  $('.workspace').setAttribute('data-view', onWeek ? 'week' : todayView);
+  $('.workspace').setAttribute('data-view', screen ?? todayView);
 }
 function setToday(view) {
   todayView = view;
@@ -456,12 +458,48 @@ $('#download-model').addEventListener('click', async () => {
   } finally { downloading = false; await refreshDevice(); }
 });
 
+// AI report: one model call over the last 7 days; four sections shown as vertical tabs.
+const REPORT_TABS = ['overview', 'injury', 'direction', 'tryNext'];
+let reportRequest;
+function selectReportTab(key) {
+  for (const tab of REPORT_TABS) {
+    $(`#tab-${tab}`).setAttribute('aria-selected', String(tab === key));
+    $(`#tab-${tab}`).setAttribute('tabindex', tab === key ? '0' : '-1');
+    $(`#panel-${tab}`).hidden = tab !== key;
+  }
+}
+for (const tab of REPORT_TABS) $(`#tab-${tab}`).addEventListener('click', () => selectReportTab(tab));
+$('#make-report').addEventListener('click', async () => {
+  if (reportRequest) return;
+  const status = $('#report-status');
+  status.hidden = false;
+  if (!recentWorkouts(state.logs).length) { status.textContent = 'Log a workout first: the report reads your last 7 days.'; return; }
+  reportRequest = new AbortController();
+  $('#make-report').disabled = true;
+  status.textContent = 'Reading your week… this can take about 10 seconds.';
+  const started = performance.now();
+  try {
+    const report = await coachAI.generateReport({ logs: [...state.logs], checkIn: { ...state.checkIn }, today: localDate(), allowCloud: state.allowCloud, signal: reportRequest.signal });
+    for (const key of REPORT_TABS) $(`#report-${key}`).replaceChildren(...report[key].map(item => element('li', item)));
+    $('#report-meta').textContent = `${report.inferenceSource === 'on_device' ? 'Made on this device' : 'Made in the cloud (Gemini)'} · ${((performance.now() - started) / 1000).toFixed(1)} s · Not medical advice.`;
+    selectReportTab('overview');
+    $('#report-body').hidden = false;
+    status.hidden = true;
+    $('#make-report').textContent = 'Make it again';
+  } catch (error) {
+    status.textContent = friendlyError(error).replace('Today’s workout could not be created', 'The report could not be made');
+  } finally {
+    reportRequest = undefined;
+    $('#make-report').disabled = false;
+  }
+});
+
 window.addEventListener('hashchange', () => {
-  onWeek = globalThis.location?.hash === '#week';
+  screen = screenFor(globalThis.location?.hash);
   showView();
   // A new screen starts at the top, like any page; focus follows for screen readers.
   globalThis.scrollTo?.(0, 0);
-  (onWeek ? $('#week') : $('h1')).focus({ preventScroll: true });
+  (screen ? $(`#${screen}`) : $('h1')).focus({ preventScroll: true });
 });
 for (const name of ['online', 'offline']) window.addEventListener(name, () => {
   if (name === 'offline' && activeRequest) resetBrief('Connection changed. Try again with your on-device model.');

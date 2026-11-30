@@ -2,7 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource } from 'firebase/ai';
 import { buildPrompt, parseBrief, recoveryFacts, MEAL_LIMIT } from './brief.js';
-import { buildReportPrompt, parseReport, REPORT_SECTIONS } from './report.js';
+import { buildReportPrompt, parseReport, reportFacts, REPORT_SECTIONS, REPORT_SCHEMA_LIMIT } from './report.js';
 
 // Current Firebase hybrid docs and this installed SDK's default cloud model:
 // https://firebase.google.com/docs/ai-logic/hybrid/web/configuration-options
@@ -17,7 +17,7 @@ export const BRIEF_SCHEMA = {
   required: ['today', 'avoid', 'meal', 'why'],
 };
 
-const REPORT_ITEMS = { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', minLength: 1, maxLength: 200 } };
+const REPORT_ITEMS = { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', minLength: 1, maxLength: REPORT_SCHEMA_LIMIT } };
 export const REPORT_SCHEMA = {
   type: 'object', additionalProperties: false,
   properties: Object.fromEntries(REPORT_SECTIONS.map(key => [key, REPORT_ITEMS])), required: [...REPORT_SECTIONS],
@@ -167,7 +167,7 @@ export function createAIService({ env = import.meta.env ?? {}, runtime = globalT
   async function generateReport({ logs, checkIn, today, allowCloud = false, signal }) {
     const prompt = buildReportPrompt(logs, checkIn, today);
     const response = await infer(prompt, REPORT_SCHEMA, { allowCloud, signal, maxOutputTokens: 2048 });
-    return { ...parseReport(response.text(), prompt, today), inferenceSource: response.inferenceSource };
+    return { ...parseReport(response.text(), prompt, today, reportFacts(logs, today), checkIn), inferenceSource: response.inferenceSource };
   }
 
   return { cloudConfigured, getDeviceStatus, scheduleDeviceWarmup, downloadDeviceModel, inferenceMode, generateBrief, generateReport };

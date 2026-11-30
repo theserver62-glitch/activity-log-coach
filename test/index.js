@@ -6,3 +6,4 @@ import './sdk.test.mjs';
 import './loading.test.mjs';
 import './ui.test.mjs';
 import './demo.test.mjs';
+import './report.test.mjs';

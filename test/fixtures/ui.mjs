@@ -50,11 +50,13 @@ export async function appHarness({ local = true, logs = [], checkIn = {} } = {})
   const clock = fakeClock();
   const warmups = [];
   const pending = [];
+  const reports = [];
   const state = { logs, checkIn: { date: brief.localDate(), sleep: 7, soreness: 3, energy: 'okay', notes: [], ...checkIn }, allowCloud: !local, notice: '' };
   const coachAI = {
     cloudConfigured: true,
     getDeviceStatus: async () => local ? 'available' : 'downloadable',
     scheduleDeviceWarmup: status => warmups.push(status),
+    generateReport: options => new Promise((resolve, reject) => reports.push({ resolve, reject, options })),
     generateBrief: options => {
       if (local) options.onDeviceStart();
       return new Promise((resolve, reject) => pending.push({ resolve, reject, signal: options.signal }));
@@ -71,5 +73,5 @@ export async function appHarness({ local = true, logs = [], checkIn = {} } = {})
   }, { filename: 'src/main.js' });
   // Let the VM and host promise queues both finish the initial status refresh.
   await new Promise(resolve => setImmediate(resolve));
-  return { get, clock, pending, warmups, state, submit: () => get('#check-in-form').fire('submit') };
+  return { get, clock, pending, reports, warmups, state, submit: () => get('#check-in-form').fire('submit') };
 }
