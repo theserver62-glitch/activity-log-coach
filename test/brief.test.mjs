@@ -394,3 +394,15 @@ test('splitReason puts the advice first and its reason under it, and leaves plai
   assert.deepEqual(splitReason('Salmon with roasted vegetables - Omega-3s for recovery.'), { main: 'Salmon with roasted vegetables', reason: 'Omega-3s for recovery.' });
   assert.deepEqual(splitReason('Tofu rice bowl.'), { main: 'Tofu rice bowl.', reason: '' });
 });
+
+test('demo Ready scene: samples cleared, a great check-in is Ready to train for legs; with samples it stays Go easy', async () => {
+  const { sampleWorkouts } = await import('../src/store.js');
+  const day = '2026-12-01';
+  const logged = [{ id: 'l1', type: 'strength', bodyArea: 'upper pull', title: 'Upper pull', minutes: 25, rpe: 6, date: day, sample: false }];
+  const great = { date: day, sleep: 8, soreness: 0, energy: 'high', notes: [] };
+  const facts = recoveryFacts(logged, great, day);
+  assert.equal(CONDITION[facts.readiness], 'Ready to train');
+  assert.deepEqual(facts.avoidAreas, []);
+  assert.match(buildPrompt(logged, great, day), /"area":"legs"/);
+  assert.equal(recoveryFacts([...sampleWorkouts(new Date(`${day}T12:00:00`)), ...logged], great, day).readiness, 'moderate');
+});

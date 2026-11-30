@@ -170,6 +170,13 @@ async function planReady(page, source) {
   await page.locator('.brief-content').waitFor({ state: 'visible' });
   console.log(`  [${seconds().toFixed(1)}s] plan ready (${source})`);
 }
+// The narration says Gemini Nano picks the exercises, so code wording in that plan means a retake.
+async function requireModelWording(page) {
+  if (await page.locator('.adjustment-note').count()) {
+    throw new Error(`RETAKE: code wording replaced the on-device reply: ${await page.evaluate(() => window.__lastReply)}`);
+  }
+  console.log(`  plan: ${await page.locator('.plan-title').innerText()}`);
+}
 
 try {
   context = await chromium.launchPersistentContext(tmpProfileDir, {
@@ -191,6 +198,19 @@ try {
     if (new URLSearchParams(location.search).has('nolocal')) {
       Object.defineProperty(window, 'LanguageModel', { value: undefined, configurable: true });
     }
+  });
+  await page.addInitScript(() => {
+    const model = window.LanguageModel;
+    if (!model?.create) return;
+    const create = model.create.bind(model);
+    try {
+      model.create = async (...args) => {
+        const session = await create(...args);
+        const prompt = session.prompt.bind(session);
+        session.prompt = async (...input) => (window.__lastReply = await prompt(...input));
+        return session;
+      };
+    } catch { /* Leave the model untouched if it cannot be wrapped. */ }
   });
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
   const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
@@ -249,7 +269,7 @@ try {
   await holdScene(logStart, 7.6);
 
   const localStart = seconds();
-  await mark("A 10-second check-in → today's condition, then Gemini Nano writes the plan on this device.");
+  await mark("A 10-second check-in → today's condition from code. Gemini Nano picks the exercises on this device.");
   await cue(localStart, 2.0);
   await drag(page, page.locator('#sleep'), 6);                                    // "Sleep"
   await drag(page, page.locator('#soreness'), 4);                                 // "soreness"
@@ -261,11 +281,12 @@ try {
   await cue(localStart, 10.5);
   await point(page, page.locator('.fact.i-hard'), 600);                           // "I smashed legs yesterday"
   await planReady(page, 'Made on this device');
-  await cue(localStart, 15.6);
-  await point(page, page.locator('.plan-title'), 700);                            // "writes my plan"
-  await cue(localStart, 18.6);
+  await requireModelWording(page);
+  await cue(localStart, 16.3);
+  await point(page, page.locator('.plan-title'), 700);                            // "picks my exercises"
+  await cue(localStart, 20.5);
   await point(page, page.locator('.brief-row.avoid dd'), 700);                    // "no heavy legs"
-  await holdScene(localStart, 21.2);
+  await holdScene(localStart, 23.0);
 
   // After training: the sheet opens prefilled from the plan; minutes and effort are corrected, then saved to This week.
   const weekStart = seconds();
@@ -329,6 +350,38 @@ try {
   await planReady(page, 'Made on this device');
   await point(page, page.locator('.plan-title'), 700);                            // "Rest, or an easy walk"
   await holdScene(roughStart, 17.8);
+
+  // A great day once the sample week's hard leg day is gone: Ready to train, the third condition.
+  const readyStart = seconds();
+  await mark("Clear the sample week's hard leg day, then a great check-in → Ready to train.");
+  await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "And a great day?"
+  await page.locator('#week').waitFor({ state: 'visible' });
+  await cue(readyStart, 1.4);
+  await tap(page, page.getByRole('button', { name: 'Clear samples' }), { ms: 600, dwell: 250 }); // "I clear the sample week"
+  if ((await page.locator('#workout-list .workout-item').count()) !== 1) throw new Error('Clearing samples did not keep only the logged workout.');
+  await cue(readyStart, 3.9);
+  await point(page, page.locator('#workout-list .workout-item').first(), 700);   // "so no hard session"
+  await cue(readyStart, 4.9);
+  await tap(page, page.getByRole('link', { name: '‹ Today' }));                   // "holds me back"
+  await page.locator('#check-in').waitFor({ state: 'visible' });
+  if (!(await page.locator('#note-details').evaluate(details => details.open))) await tap(page, page.locator('#note-details > summary'), { ms: 400, dwell: 100 });
+  await tap(page, page.getByLabel('Sore lower back'), { ms: 450, dwell: 100 });
+  if (await page.getByLabel('Sore lower back').isChecked()) throw new Error('The note choice did not switch off.');
+  await cue(readyStart, 6.9);
+  await drag(page, page.locator('#sleep'), 8);                                    // "Eight hours of sleep"
+  await cue(readyStart, 8.7);
+  await drag(page, page.locator('#soreness'), 0);                                 // "zero soreness"
+  await cue(readyStart, 10.5);
+  await drag(page, page.locator('#energy'), 2);                                   // "full energy"
+  await cue(readyStart, 11.8);
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "Boom"
+  if ((await page.locator('#condition-level').textContent()) !== 'Ready to train') throw new Error('A great check-in did not give Ready to train.');
+  await cue(readyStart, 13.3);
+  await point(page, page.locator('#condition-level'), 600);                       // "Ready to train!"
+  await planReady(page, 'Made on this device');
+  await cue(readyStart, 15.0);
+  await point(page, page.locator('.plan-title'), 700);                            // "Thirty minutes of legs"
+  await holdScene(readyStart, 19.6);
 
   // Navigate the same page so Playwright keeps all scenes in one video.
   const cloudStart = seconds();
