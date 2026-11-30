@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#F5F5F0" />
-    <meta name="description" content="Turn your recent workouts and today's check-in into a thoughtful daily brief. On-device first. Cloud only with your permission." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23202344'/%3E%3Cpath d='M10 25h8l4-10 5 19 4-9h7' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#F2F3F4" />
+    <meta name="description" content="Your coach reads your last 7 days and how you feel, then plans today. On-device first. Cloud only with your permission." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%231A1D20'/%3E%3Cpath d='M10 25h8l4-10 5 19 4-9h7' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <title>Activity Log Coach</title>
-    <script type="module" crossorigin src="/activity-log-coach/assets/index-Dp8HD-Rr.js"></script>
-    <link rel="stylesheet" crossorigin href="/activity-log-coach/assets/index-n2hRQWle.css">
+    <script type="module" crossorigin src="/activity-log-coach/assets/index-C5oo-H7F.js"></script>
+    <link rel="stylesheet" crossorigin href="/activity-log-coach/assets/index-DkpO7nNo.css">
   </head>
   <body>
     <a class="skip-link" href="#check-in">Skip to today's check-in</a>
@@ -33,32 +33,17 @@
           </details>
       </div></header>
       <div class="intro">
-        <ol class="stepper" aria-label="Steps">
-          <li data-view="checkin" aria-current="step"><span class="step" aria-hidden="true">1</span>How you feel</li>
-          <li data-view="brief"><span class="step" aria-hidden="true">2</span>Today’s workout
-            <details class="peek" id="peek">
-              <summary aria-label="See an example result"><span aria-hidden="true">?</span></summary>
-              <div class="peek-panel">
-                <p class="peek-title">Example result</p>
-                <dl>
-                  <div><dt>Today</dt><dd>30 min easy upper body</dd></div>
-                  <div><dt>Avoid</dt><dd>Heavy legs — hard squats yesterday</dd></div>
-                  <div><dt>Meal</dt><dd>Protein and vegetables</dd></div>
-                </dl>
-              </div>
-            </details>
-          </li>
-        </ol>
-        <h1>Tell us how you feel.<br />We’ll pick today’s workout.</h1>
-        <p class="lead secondary">Based on how you feel and your recent workouts.</p>
+        <h1 tabindex="-1">Today</h1>
+        <p class="lead secondary">Your workout log + how you feel → today’s condition, today’s plan, and your week’s next step.</p>
       </div>
       <p id="storage-notice" class="notice secondary" role="status" hidden></p>
       <p id="network-status" class="notice" role="status" hidden></p>
 
       <main class="workspace" data-view="checkin">
-
+        <!-- Today: one box that first asks, then shows the plan in the same place. -->
+        <div class="today-box">
           <section id="check-in" aria-labelledby="check-in-title" tabindex="-1">
-            <h2 id="check-in-title" class="sr-only">How do you feel today?</h2>
+            <h2 id="check-in-title">How do you feel?</h2>
             <form id="check-in-form">
               <div class="check-in-grid">
                 <div class="range-field">
@@ -81,53 +66,95 @@
                 </div>
               </div>
               <details class="note-details" id="note-details">
-                <summary>Add a note <span class="secondary">(optional)</span><span class="chev" aria-hidden="true">›</span></summary>
-                <label class="note-label" for="note"><span class="sr-only">Note</span><textarea id="note" name="note" rows="2" maxlength="140" placeholder="A stiff shoulder, a long day…" aria-describedby="note-count"></textarea></label>
-                <p class="secondary note-count" id="note-count">0 / 140</p>
+                <summary>Anything else? <span class="secondary">(optional)</span><span class="chev" aria-hidden="true">›</span></summary>
+                <!-- Choices, not a text box: nothing typed reaches the model. Values match NOTE_OPTIONS in brief.js. -->
+                <fieldset class="note-options">
+                  <legend class="sr-only">Anything else today</legend>
+                  <label><input type="checkbox" name="notes" value="short-time" />Short on time</label>
+                  <label><input type="checkbox" name="notes" value="no-equipment" />No equipment</label>
+                  <label><input type="checkbox" name="notes" value="stiff-shoulder" />Stiff shoulder</label>
+                  <label><input type="checkbox" name="notes" value="sore-back" />Sore lower back</label>
+                  <label><input type="checkbox" name="notes" value="sore-knee" />Sore knee</label>
+                </fieldset>
               </details>
 
               <p class="checkin-status" id="checkin-status" role="status" hidden></p>
-              <button class="primary-button" id="get-brief" type="submit"><span>Show today's workout</span></button>
+              <button class="primary-button" id="get-brief" type="submit"><span>See today's plan</span></button>
               <div class="history-note"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3" stroke="currentColor" stroke-width="1.75"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><p class="secondary">Made on this device first; cloud only if you allow. Saved only in this browser.</p></div>
             </form>
           </section>
 
-        <section class="checkin-summary" aria-labelledby="summary-title">
-          <h2 id="summary-title">Your check-in</h2>
-          <p id="checkin-summary"></p>
-          <button class="secondary-button" id="edit-checkin" type="button">Edit check-in</button>
-        </section>
-
-
-        <div class="result-column">
           <section class="brief-section" aria-labelledby="brief-title">
-            <p class="start-chip" id="brief-start">Start here today</p>
-            <h2 id="brief-title" tabindex="-1">Today’s workout</h2>
-            <div class="proof"><span class="source-badge" id="source-badge" role="status">◌ Checking on-device model</span><span class="generation-meta" id="generation-meta" hidden></span><span class="source-help" id="source-help" hidden></span></div>
-            <div id="brief-result" aria-live="polite" aria-atomic="true"><div class="brief-placeholder"><p>Your plan appears here</p><p class="secondary">Tell us how you feel, then press Show today’s workout.</p></div></div>
-            <p class="secondary disclaimer">Not medical advice. Listen to your body.</p>
+            <!-- Left: the verdict code makes from the check-in and log. Right: what to do today, and the one next action. -->
+            <div class="condition-rail" id="condition">
+              <div class="kick-row"><h2 class="kicker">Today’s condition</h2>
+                <details class="rules-pop">
+                  <summary class="ico i-info" aria-label="How it’s decided"></summary>
+                  <div class="rules-panel"><ul class="condition-reasons" id="condition-reasons"></ul><p class="based-on secondary" id="checkin-summary"></p></div>
+                </details>
+              </div>
+              <p class="condition-level" id="condition-level"></p>
+              <div class="level-meter" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="level-labels" aria-hidden="true"><span>Recover</span><span>Go easy</span><span>Ready</span></div>
+              <ul class="condition-facts" id="condition-facts"></ul>
+            </div>
+            <div class="plan-main">
+              <div class="box-head"><h2 class="kicker" id="brief-title" tabindex="-1">Today’s plan</h2><button class="link-button ico i-edit" id="edit-checkin" type="button">Edit check-in</button></div>
+              <p class="start-chip" id="brief-start">Start here today</p>
+              <div class="proof"><span class="source-badge" id="source-badge" role="status">◌ Checking on-device model</span><span class="generation-meta ico" id="generation-meta" hidden></span><span class="source-help ico" id="source-help" hidden></span></div>
+              <div id="brief-result" aria-live="polite" aria-atomic="true"><div class="brief-placeholder"><p>Your plan appears here</p><p class="secondary">Tell us how you feel, then press See today’s plan.</p></div></div>
+              <!-- Logging comes after training: a quiet button at the end of the plan opens a sheet prefilled from the plan. -->
+              <div class="done-row" id="done-row" hidden><button class="secondary-button" id="log-open" type="button" aria-haspopup="dialog">Log this workout</button><p class="secondary" id="log-hint">After you train: check the minutes and effort, then save.</p><div class="done-msg"><p id="done-status" role="status"></p><button class="link-button" id="undo-done" type="button" hidden>Undo</button></div></div>
+              <dialog class="log-sheet" id="log-sheet" aria-labelledby="log-sheet-title">
+                <div class="grab" aria-hidden="true"></div>
+                <h3 id="log-sheet-title">How did it go?</h3>
+                <p class="secondary" id="log-what"></p>
+                <div class="log-grid">
+                  <label class="lab" for="log-minutes">Minutes</label>
+                  <span class="log-value"><input id="log-minutes" type="range" min="5" max="120" step="5" value="30" /><output id="log-minutes-value" for="log-minutes"></output></span>
+                  <label class="lab" for="log-rpe">How hard was it?</label>
+                  <span class="log-value"><input id="log-rpe" type="range" min="1" max="10" step="1" value="5" /><output id="log-rpe-value" for="log-rpe"></output></span>
+                </div>
+                <div class="log-actions"><button class="primary-button ico i-check" id="log-done" type="button">Save to This week</button><button class="link-button" id="log-cancel" type="button">Cancel</button></div>
+              </dialog>
+              <p class="secondary disclaimer">Not medical advice. Listen to your body.</p>
+            </div>
           </section>
-
         </div>
 
-        <section class="history" aria-labelledby="history-title">
-          <div class="section-heading"><h2 id="history-title">Your last 7 days</h2><p class="secondary">Your coach reads these before picking.</p></div>
-          <div class="sample-bar" id="sample-bar"><span class="badge">Sample data</span><button class="text-button" id="clear-samples" type="button">Clear samples</button></div>
-          <ul id="workout-list" class="workout-list" aria-label="Workout history"></ul>
-          <div id="empty-logs" class="empty-state" hidden><h3>A fresh start.</h3><p>Add your first workout. A little context helps your coach find the right pace.</p><button class="text-button" id="add-first" type="button">Add a workout <span aria-hidden="true">↗</span></button></div>
-          <p id="log-status" class="sr-only" role="status"></p>
+        <section class="week-summary" aria-labelledby="week-summary-title">
+          <div class="box-head"><h2 id="week-summary-title">This week</h2><a class="link" href="#week" id="open-week">Open this week ›</a></div>
+          <p class="week-line" id="week-line"></p>
+        </section>
 
-          <details class="add-workout" id="add-workout">
-            <summary>Edit workouts <span class="chev" aria-hidden="true">›</span></summary>
-            <form id="workout-form" class="form-grid">
-              <label class="span-two">Type<select name="type" id="workout-type"><option value="strength">Strength</option><option value="run">Run</option><option value="ride">Ride</option><option value="swim">Swim</option><option value="yoga">Yoga</option><option value="other">Other</option></select></label>
-              <label class="span-two">Body area<select name="bodyArea"><option value="legs">Legs</option><option value="upper push">Upper push</option><option value="upper pull">Upper pull</option><option value="core">Core</option><option value="full body">Full body</option><option value="cardio">Cardio</option></select></label>
-              <label>Minutes<input name="minutes" type="number" min="1" max="600" step="1" value="30" required inputmode="numeric" /></label>
-              <label>Effort (RPE 1–10)<input name="rpe" type="number" min="1" max="10" step="1" value="5" required inputmode="numeric" /></label>
-              <label class="span-two">Date<input name="date" id="workout-date" type="date" required /></label>
-              <button class="secondary-button span-two" type="submit">Save workout</button>
-            </form>
-          </details>
+        <!-- This week is its own screen: reached from Today, left with "‹ Today" or the browser back button. -->
+        <section class="week" id="week" aria-labelledby="week-title" tabindex="-1">
+          <a class="link back" href="#">‹ Today</a>
+          <h2 class="page-title" id="week-title">This week</h2>
+          <ul class="week-next" id="week-next"></ul>
+          <ol class="week-strip" id="week-strip" aria-label="Last 7 days"></ol>
+          <div class="meters" id="week-meters"></div>
+          <p class="secondary targets">Targets follow WHO guidance for adults: 150 minutes of moderate activity and 2 strength days a week.</p>
+
+          <div class="history">
+            <div class="section-heading"><h3>Workouts</h3><p class="secondary">Your coach reads these before planning today.</p></div>
+            <div class="sample-bar" id="sample-bar"><span class="badge">Sample data</span><button class="text-button" id="clear-samples" type="button">Clear samples</button></div>
+            <ul id="workout-list" class="workout-list" aria-label="Workout history"></ul>
+            <div id="empty-logs" class="empty-state" hidden><h3>A fresh start.</h3><p>Add your first workout. A little context helps your coach find the right pace.</p><button class="text-button" id="add-first" type="button">Add a workout <span aria-hidden="true">↗</span></button></div>
+            <p id="log-status" class="sr-only" role="status"></p>
+
+            <details class="add-workout" id="add-workout">
+              <summary>Add or remove workouts <span class="chev" aria-hidden="true">›</span></summary>
+              <form id="workout-form" class="form-grid">
+                <label class="span-two">Type<select name="type" id="workout-type"><option value="strength">Strength</option><option value="run">Run</option><option value="ride">Ride</option><option value="swim">Swim</option><option value="yoga">Yoga</option><option value="other">Other</option></select></label>
+                <label class="span-two">Body area<select name="bodyArea"><option value="legs">Legs</option><option value="upper push">Upper push</option><option value="upper pull">Upper pull</option><option value="core">Core</option><option value="full body">Full body</option><option value="cardio">Cardio</option></select></label>
+                <label>Minutes<input name="minutes" type="number" min="1" max="600" step="1" value="30" required inputmode="numeric" /></label>
+                <label>Effort (RPE 1–10)<input name="rpe" type="number" min="1" max="10" step="1" value="5" required inputmode="numeric" /></label>
+                <label class="span-two">Date<input name="date" id="workout-date" type="date" required /></label>
+                <button class="secondary-button span-two" type="submit">Save workout</button>
+              </form>
+            </details>
+          </div>
         </section>
       </main>
       <footer><span>Activity Log Coach</span><span>Built for #BuildHybridAI · 2026</span></footer>
