@@ -32,7 +32,7 @@ Cloud fallback is a consent toggle, off by default. There are no accounts or ana
 
 In real-app checks, on-device briefs took about **2.6–2.9 seconds**, and cloud fallback took about **4.8 seconds** with `inferenceSource: "in_cloud"`. These are observed runs, not performance guarantees; the first-run delay above still matters.
 
-With energy Low and Sore lower back picked, the verdict dropped to Recover and Gemini Nano planned rest or an easy 15–20 min walk, still avoiding yesterday's hard legs. With the sample week cleared and a great check-in (8 h sleep, soreness 0, energy High), it reached Ready to train with 30 minutes of normal leg training. **101 unit tests pass**, covering recovery, the week summary, parsing, consent, source reporting, storage, loading states, and SDK routing with simulated boundaries.
+With energy Low and Sore lower back picked, the verdict dropped to Recover and Gemini Nano planned rest or an easy 15–20 min walk, still avoiding yesterday's hard legs. With the sample week cleared and a great check-in (8 h sleep, soreness 0, energy High), it reached Ready to train with 30 minutes of normal leg training. **102 unit tests pass**, covering recovery, the week summary, parsing, consent, source reporting, storage, loading states, and SDK routing with simulated boundaries.
 
 ## What we learned
 
