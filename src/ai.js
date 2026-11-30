@@ -2,6 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource } from 'firebase/ai';
 import { buildPrompt, parseBrief, recoveryFacts, MEAL_LIMIT } from './brief.js';
+import { buildReportPrompt, parseReport, REPORT_SECTIONS } from './report.js';
 
 // Current Firebase hybrid docs and this installed SDK's default cloud model:
 // https://firebase.google.com/docs/ai-logic/hybrid/web/configuration-options
@@ -14,6 +15,12 @@ export const BRIEF_SCHEMA = {
   type: 'object', additionalProperties: false,
   properties: Object.fromEntries(['today', 'avoid', 'meal', 'why'].map(key => [key, { type: 'string', minLength: 1, maxLength: key === 'meal' ? MEAL_LIMIT : 160 }])),
   required: ['today', 'avoid', 'meal', 'why'],
+};
+
+const REPORT_ITEMS = { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', minLength: 1, maxLength: 200 } };
+export const REPORT_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  properties: Object.fromEntries(REPORT_SECTIONS.map(key => [key, REPORT_ITEMS])), required: [...REPORT_SECTIONS],
 };
 
 export class CoachError extends Error {
@@ -105,7 +112,8 @@ export function createAIService({ env = import.meta.env ?? {}, runtime = globalT
     return allowCloud && cloudConfigured && online ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE;
   }
 
-  async function generateBrief({ logs, checkIn, today, allowCloud = false, signal, onDeviceStart = () => {} }) {
+  // One inference path for the plan and the report: on-device first, cloud only with consent, source always reported.
+  async function infer(prompt, schema, { allowCloud = false, signal, onDeviceStart = () => {}, maxOutputTokens = 1024 } = {}) {
     const mode = inferenceMode(allowCloud);
     const useCloud = mode === InferenceMode.PREFER_ON_DEVICE;
     const status = await getDeviceStatus();
@@ -119,8 +127,6 @@ export function createAIService({ env = import.meta.env ?? {}, runtime = globalT
       }
       throw new CoachError('device', 'On-device AI is unavailable in this browser. You can allow cloud AI to get today’s workout.');
     }
-    const facts = recoveryFacts(logs, checkIn, today);
-    const prompt = buildPrompt(logs, checkIn, today);
     if (status === 'available') onDeviceStart();
     let response;
     if (!hasFirebaseConfig) {
@@ -129,17 +135,17 @@ export function createAIService({ env = import.meta.env ?? {}, runtime = globalT
       // This branch has no Firebase initialization or network fallback.
       const session = await runtime.LanguageModel.create({ ...MODEL_OPTIONS, signal });
       try {
-        const text = await session.prompt(prompt, { responseConstraint: BRIEF_SCHEMA, signal });
+        const text = await session.prompt(prompt, { responseConstraint: schema, signal });
         response = { text: () => text, inferenceSource: InferenceSource.ON_DEVICE };
       } finally { session.destroy(); }
     } else {
       const ai = getFirebaseAI(useCloud);
       const model = sdk.getGenerativeModel(ai, {
         mode,
-        onDeviceParams: { createOptions: { ...MODEL_OPTIONS, signal }, promptOptions: { responseConstraint: BRIEF_SCHEMA } },
+        onDeviceParams: { createOptions: { ...MODEL_OPTIONS, signal }, promptOptions: { responseConstraint: schema } },
         inCloudParams: {
           model: CLOUD_MODEL,
-          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: BRIEF_SCHEMA, maxOutputTokens: 1024 },
+          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens },
         },
       });
       ({ response } = await model.generateContent(prompt, { signal }));
@@ -149,10 +155,22 @@ export function createAIService({ env = import.meta.env ?? {}, runtime = globalT
     if (source !== InferenceSource.ON_DEVICE && source !== InferenceSource.IN_CLOUD) {
       throw new CoachError('source', 'The AI did not report where this workout was made. Please try again.');
     }
-    return { ...parseBrief(response.text(), facts, today), inferenceSource: source };
+    return response;
   }
 
-  return { cloudConfigured, getDeviceStatus, scheduleDeviceWarmup, downloadDeviceModel, inferenceMode, generateBrief };
+  async function generateBrief({ logs, checkIn, today, allowCloud = false, signal, onDeviceStart = () => {} }) {
+    const facts = recoveryFacts(logs, checkIn, today);
+    const response = await infer(buildPrompt(logs, checkIn, today), BRIEF_SCHEMA, { allowCloud, signal, onDeviceStart });
+    return { ...parseBrief(response.text(), facts, today), inferenceSource: response.inferenceSource };
+  }
+
+  async function generateReport({ logs, checkIn, today, allowCloud = false, signal }) {
+    const prompt = buildReportPrompt(logs, checkIn, today);
+    const response = await infer(prompt, REPORT_SCHEMA, { allowCloud, signal, maxOutputTokens: 2048 });
+    return { ...parseReport(response.text(), prompt, today), inferenceSource: response.inferenceSource };
+  }
+
+  return { cloudConfigured, getDeviceStatus, scheduleDeviceWarmup, downloadDeviceModel, inferenceMode, generateBrief, generateReport };
 }
 
 export const coachAI = createAIService();
