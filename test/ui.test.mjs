@@ -184,17 +184,30 @@ test('I did this workout adds the shown plan to this week once, and Undo removes
   await request;
   assert.equal(app.get('#done-row').hidden, false);
   const before = app.state.logs.length;
+  // The sheet opens prefilled from the plan; minutes and effort are corrected before saving.
+  app.get('#log-open').fire('click');
+  assert.equal(app.get('#log-sheet').open, true);
+  assert.equal(app.get('#log-minutes-value').textContent, '30 min');
+  assert.equal(app.get('#log-rpe-value').textContent, '5/10');
+  app.get('#log-minutes').value = '25';
+  app.get('#log-minutes').fire('input');
+  app.get('#log-rpe').value = '7';
+  app.get('#log-rpe').fire('input');
+  assert.equal(app.state.logs.length, before); // nothing is logged until Save
   app.get('#log-done').fire('click');
   app.get('#log-done').fire('click'); // a second tap does not log twice
   assert.equal(app.state.logs.length, before + 1);
+  assert.equal(app.get('#log-sheet').open, false);
   const logged = app.state.logs.at(-1);
-  assert.deepEqual([logged.bodyArea, logged.minutes, logged.rpe, logged.date, logged.sample], ['upper pull', 30, 5, localDate(), false]);
+  assert.deepEqual([logged.bodyArea, logged.minutes, logged.rpe, logged.date, logged.sample], ['upper pull', 25, 7, localDate(), false]);
   assert.match(app.get('#week-line').textContent, /Not yet: core/);
-  assert.match(app.get('#done-status').textContent, /^✓ Added to this week: Upper pull · band rows and seated rows, 30 min\.$/);
+  assert.match(app.get('#done-status').textContent, /^✓ Added to this week: Upper pull · band rows and seated rows, 25 min, effort 7\/10\.$/);
+  assert.equal(app.get('#log-open').hidden, true);
   // The plan stays on screen after logging; only Undo changes the log again.
   assert.equal(app.get('.workspace').attributes.get('data-view'), 'brief');
   app.get('#undo-done').fire('click');
   assert.equal(app.state.logs.length, before);
+  assert.equal(app.get('#log-open').hidden, false);
   assert.match(app.get('#week-line').textContent, /Not yet: upper pull, core/);
   // Changing the check-in clears the plan, returns the box to the question and hides the button.
   app.get('#check-in-form').fire('input');

@@ -34,6 +34,8 @@ class Node {
   removeAttribute(key) { this.attributes.delete(key); }
   addEventListener(name, callback) { this.listeners.set(name, callback); }
   checkValidity() { return true; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
   focus() {}
   querySelectorAll() { return []; }
   fire(name, extra = {}) { return this.listeners.get(name)?.({ preventDefault() {}, target: this, currentTarget: this, ...extra }); }

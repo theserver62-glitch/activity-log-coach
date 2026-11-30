@@ -289,7 +289,7 @@ function coachingWording(facts, date) {
     [key, options.filter(value => value.length <= FIELD_LIMIT)]));
 }
 
-// "I did this workout": turn today's shown plan into a log entry.
+// Log this workout: today's shown plan becomes the prefilled log entry the user confirms.
 export function plannedWorkout(todayText, facts, today = localDate()) {
   const plan = todayPlan(facts);
   const text = typeof todayText === 'string' ? todayText : '';

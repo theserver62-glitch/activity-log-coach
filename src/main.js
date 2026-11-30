@@ -272,7 +272,8 @@ function renderBrief(brief, elapsedMs) {
   shownBrief = brief;
   loggedId = undefined;
   $('#done-row').hidden = false;
-  $('#log-done').hidden = false;
+  $('#log-open').hidden = false;
+  $('#log-hint').hidden = false;
   $('#undo-done').hidden = true;
   $('#done-status').textContent = '';
   displayedSource = brief.inferenceSource;
@@ -387,17 +388,42 @@ $('#clear-samples').addEventListener('click', () => {
   $('#add-workout').open = true; $('#workout-type').focus();
 });
 $('#edit-checkin').addEventListener('click', () => { setToday('checkin'); $('#check-in').focus(); });
-// "I did this workout" closes the loop: the plan becomes a log entry and the week updates at once.
-$('#log-done').addEventListener('click', () => {
+// Logging closes the loop after training: the plan fills the sheet, the user corrects what they actually did,
+// and the week updates at once. Tomorrow's plan reads this log, so minutes and effort are confirmed, not assumed.
+let pendingLog;
+function setLogMinutes(minutes) {
+  pendingLog.minutes = Math.min(120, Math.max(5, Math.round(minutes / 5) * 5));
+  $('#log-minutes').value = String(pendingLog.minutes);
+  $('#log-minutes-value').textContent = `${pendingLog.minutes} min`;
+}
+function setLogEffort(rpe) {
+  pendingLog.rpe = Math.min(10, Math.max(1, Math.round(rpe)));
+  $('#log-rpe').value = String(pendingLog.rpe);
+  $('#log-rpe-value').textContent = `${pendingLog.rpe}/10`;
+}
+$('#log-open').addEventListener('click', () => {
   if (!shownBrief || loggedId) return;
   const today = localDate();
-  const log = { id: crypto.randomUUID(), ...plannedWorkout(shownBrief.today, recoveryFacts(state.logs, state.checkIn, today), today), sample: false };
+  pendingLog = plannedWorkout(shownBrief.today, recoveryFacts(state.logs, state.checkIn, today), today);
+  $('#log-what').textContent = pendingLog.title;
+  setLogMinutes(pendingLog.minutes);
+  setLogEffort(pendingLog.rpe);
+  $('#log-sheet').showModal();
+});
+$('#log-minutes').addEventListener('input', () => setLogMinutes(Number($('#log-minutes').value)));
+$('#log-rpe').addEventListener('input', () => setLogEffort(Number($('#log-rpe').value)));
+$('#log-cancel').addEventListener('click', () => $('#log-sheet').close());
+$('#log-done').addEventListener('click', () => {
+  if (!pendingLog || loggedId) return;
+  const log = { id: crypto.randomUUID(), ...pendingLog, sample: false };
   if (!validWorkout(log)) return;
   state.logs.push(log); loggedId = log.id;
   persist(); renderLogs();
-  $('#log-done').hidden = true;
+  $('#log-sheet').close();
+  $('#log-open').hidden = true;
+  $('#log-hint').hidden = true;
   $('#undo-done').hidden = false;
-  $('#done-status').textContent = `✓ Added to this week: ${log.title}, ${log.minutes} min.`;
+  $('#done-status').textContent = `✓ Added to this week: ${log.title}, ${log.minutes} min, effort ${log.rpe}/10.`;
   $('#undo-done').focus();
 });
 $('#undo-done').addEventListener('click', () => {
@@ -405,9 +431,10 @@ $('#undo-done').addEventListener('click', () => {
   loggedId = undefined;
   persist(); renderLogs();
   $('#undo-done').hidden = true;
-  $('#log-done').hidden = false;
+  $('#log-open').hidden = false;
+  $('#log-hint').hidden = false;
   $('#done-status').textContent = 'Removed from this week.';
-  $('#log-done').focus();
+  $('#log-open').focus();
 });
 $('#add-first').addEventListener('click', () => { $('#add-workout').open = true; $('#workout-type').focus(); });
 $('#refresh-model').addEventListener('click', () => { void refreshDevice(); });

@@ -101,7 +101,20 @@
               <p class="start-chip" id="brief-start">Start here today</p>
               <div class="proof"><span class="source-badge" id="source-badge" role="status">◌ Checking on-device model</span><span class="generation-meta ico" id="generation-meta" hidden></span><span class="source-help ico" id="source-help" hidden></span></div>
               <div id="brief-result" aria-live="polite" aria-atomic="true"><div class="brief-placeholder"><p>Your plan appears here</p><p class="secondary">Tell us how you feel, then press See today’s plan.</p></div></div>
-              <div class="done-row" id="done-row" hidden><button class="primary-button ico i-check" id="log-done" type="button">I did this workout</button><div class="done-msg"><p id="done-status" role="status"></p><button class="link-button" id="undo-done" type="button" hidden>Undo</button></div></div>
+              <!-- Logging comes after training: a quiet button at the end of the plan opens a sheet prefilled from the plan. -->
+              <div class="done-row" id="done-row" hidden><button class="secondary-button" id="log-open" type="button" aria-haspopup="dialog">Log this workout</button><p class="secondary" id="log-hint">After you train: check the minutes and effort, then save.</p><div class="done-msg"><p id="done-status" role="status"></p><button class="link-button" id="undo-done" type="button" hidden>Undo</button></div></div>
+              <dialog class="log-sheet" id="log-sheet" aria-labelledby="log-sheet-title">
+                <div class="grab" aria-hidden="true"></div>
+                <h3 id="log-sheet-title">How did it go?</h3>
+                <p class="secondary" id="log-what"></p>
+                <div class="log-grid">
+                  <label class="lab" for="log-minutes">Minutes</label>
+                  <span class="log-value"><input id="log-minutes" type="range" min="5" max="120" step="5" value="30" /><output id="log-minutes-value" for="log-minutes"></output></span>
+                  <label class="lab" for="log-rpe">How hard was it?</label>
+                  <span class="log-value"><input id="log-rpe" type="range" min="1" max="10" step="1" value="5" /><output id="log-rpe-value" for="log-rpe"></output></span>
+                </div>
+                <div class="log-actions"><button class="primary-button ico i-check" id="log-done" type="button">Save to This week</button><button class="link-button" id="log-cancel" type="button">Cancel</button></div>
+              </dialog>
               <p class="secondary disclaimer">Not medical advice. Listen to your body.</p>
             </div>
           </section>
