@@ -7,8 +7,8 @@
     <meta name="description" content="Your coach reads your last 7 days and how you feel, then plans today. On-device first. Cloud only with your permission." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%231A1D20'/%3E%3Cpath d='M10 25h8l4-10 5 19 4-9h7' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <title>Activity Log Coach</title>
-    <script type="module" crossorigin src="/activity-log-coach/assets/index-C5oo-H7F.js"></script>
-    <link rel="stylesheet" crossorigin href="/activity-log-coach/assets/index-DkpO7nNo.css">
+    <script type="module" crossorigin src="/activity-log-coach/assets/index-CXn2fzGL.js"></script>
+    <link rel="stylesheet" crossorigin href="/activity-log-coach/assets/index-DxkFF_8X.css">
   </head>
   <body>
     <a class="skip-link" href="#check-in">Skip to today's check-in</a>
@@ -127,10 +127,33 @@
           <p class="week-line" id="week-line"></p>
         </section>
 
+        <!-- AI report is its own screen: reached from This week, left with "‹ This week" or the browser back button. -->
+        <section class="report" id="report" aria-labelledby="report-title" tabindex="-1">
+          <a class="link back" href="#week">‹ This week</a>
+          <h2 class="page-title" id="report-title">AI report</h2>
+          <p class="secondary">A deeper read of your last 7 days. The AI writes it from your log; code removes medical claims and numbers that are not in your data. Not medical advice.</p>
+          <button class="primary-button report-make" id="make-report" type="button">Make my AI report</button>
+          <p class="secondary" id="report-status" role="status" hidden></p>
+          <div class="report-body" id="report-body" hidden>
+            <div class="report-tabs" role="tablist" aria-label="AI report" aria-orientation="vertical">
+              <button role="tab" type="button" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+              <button role="tab" type="button" id="tab-injury" aria-controls="panel-injury" aria-selected="false" tabindex="-1">Injury watch</button>
+              <button role="tab" type="button" id="tab-direction" aria-controls="panel-direction" aria-selected="false" tabindex="-1">Direction</button>
+              <button role="tab" type="button" id="tab-tryNext" aria-controls="panel-tryNext" aria-selected="false" tabindex="-1">Try next</button>
+            </div>
+            <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview"><ul class="report-list" id="report-overview"></ul></div>
+            <div role="tabpanel" id="panel-injury" aria-labelledby="tab-injury" hidden><ul class="report-list" id="report-injury"></ul></div>
+            <div role="tabpanel" id="panel-direction" aria-labelledby="tab-direction" hidden><ul class="report-list" id="report-direction"></ul></div>
+            <div role="tabpanel" id="panel-tryNext" aria-labelledby="tab-tryNext" hidden><ul class="report-list" id="report-tryNext"></ul></div>
+            <p class="secondary report-meta" id="report-meta"></p>
+          </div>
+        </section>
+
         <!-- This week is its own screen: reached from Today, left with "‹ Today" or the browser back button. -->
         <section class="week" id="week" aria-labelledby="week-title" tabindex="-1">
           <a class="link back" href="#">‹ Today</a>
           <h2 class="page-title" id="week-title">This week</h2>
+          <p class="report-link"><a class="link" href="#report" id="open-report">Open AI report ›</a> <span class="secondary">A deeper read of these 7 days, written by AI.</span></p>
           <ul class="week-next" id="week-next"></ul>
           <ol class="week-strip" id="week-strip" aria-label="Last 7 days"></ol>
           <div class="meters" id="week-meters"></div>
