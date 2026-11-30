@@ -214,3 +214,27 @@ test('I did this workout adds the shown plan to this week once, and Undo removes
   assert.equal(app.get('#done-row').hidden, true);
   assert.equal(app.get('.workspace').attributes.get('data-view'), 'checkin');
 });
+
+test('AI report: nothing is sent without a logged workout; a report fills four tabs and one tab shows at a time', async () => {
+  const empty = await appHarness();
+  empty.get('#make-report').fire('click');
+  assert.equal(empty.reports.length, 0);
+  assert.match(empty.get('#report-status').textContent, /Log a workout first/);
+  const app = await appHarness({ logs: sampleWorkouts() });
+  const request = app.get('#make-report').fire('click');
+  assert.equal(app.reports.length, 1);
+  assert.equal(app.get('#make-report').disabled, true);
+  app.get('#make-report').fire('click'); // a second tap while waiting sends nothing
+  assert.equal(app.reports.length, 1);
+  app.reports[0].resolve({ overview: ['3 workouts.'], injury: ['Brace on squats.'], direction: ['Add core.'], tryNext: ['Planks.', 'Band rows.'], inferenceSource: 'on_device' });
+  await request;
+  assert.equal(app.get('#report-body').hidden, false);
+  assert.deepEqual(app.get('#report-tryNext').children.map(li => li.textContent), ['Planks.', 'Band rows.']);
+  assert.match(app.get('#report-meta').textContent, /^Made on this device · \d+\.\d s · Not medical advice\.$/);
+  assert.equal(app.get('#panel-overview').hidden, false);
+  app.get('#tab-injury').fire('click');
+  assert.equal(app.get('#panel-overview').hidden, true);
+  assert.equal(app.get('#panel-injury').hidden, false);
+  assert.equal(app.get('#tab-injury').attributes.get('aria-selected'), 'true');
+  assert.equal(app.get('#make-report').disabled, false);
+});
