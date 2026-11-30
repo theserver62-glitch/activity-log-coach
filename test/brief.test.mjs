@@ -421,3 +421,10 @@ test('a real Nano reply with the RPE before the exercises is reordered and kept;
   assert.equal(replaced.adjusted, true);
   assert.doesNotMatch(replaced.today, /RPE 9/);
 });
+
+test('the Today example uses whole minutes, so a recovery plan is not "17.5 min"', () => {
+  const day = '2026-12-01';
+  const prompt = buildPrompt([], { date: day, sleep: 5, soreness: 2, energy: 'low', notes: [] }, day);
+  assert.match(prompt, /Use this format: "20 min easy mobility:/);
+  assert.doesNotMatch(prompt, /17\.5 min/);
+});

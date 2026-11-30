@@ -335,7 +335,8 @@ function dataText(value, limit) {
 export function buildPrompt(logs, checkIn, today = localDate()) {
   const facts = recoveryFacts(logs, checkIn, today);
   const plan = todayPlan(facts);
-  const example = `${(plan.minutes[0] + plan.minutes[1]) / 2} min ${plan.intensities[0]} ${plan.area}: ${plan.exercises.slice(0, 2).join(' and ')}${plan.rpe ? `, RPE ${(plan.rpe[0] + plan.rpe[1]) / 2}` : ''}.`;
+  // A whole number of minutes (15-20 gave "17.5 min", which the model copied).
+  const example = `${Math.round((plan.minutes[0] + plan.minutes[1]) / 10) * 5} min ${plan.intensities[0]} ${plan.area}: ${plan.exercises.slice(0, 2).join(' and ')}${plan.rpe ? `, RPE ${(plan.rpe[0] + plan.rpe[1]) / 2}` : ''}.`;
   const modelFacts = { ...facts, avoidAreas: facts.avoidAreas.map(({ title, ...item }) => ({ ...item, date: humanDate(item.date, today) })) };
   const recent = recentWorkouts(logs, today).map(log => ({
     date: humanDate(log.date, today), type: dataText(log.type, 24), area: dataText(log.bodyArea, 24),
