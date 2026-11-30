@@ -75,6 +75,7 @@ export function parseReport(raw, prompt, today = localDate(), facts, checkIn) {
     const items = (Array.isArray(data[key]) ? data[key] : [data[key]])
       .filter(item => typeof item === 'string' && clean(item, 24000).length <= ITEM_LIMIT && !BANNED.test(item))
       .map(item => clean(humanizeDates(item, today), ITEM_LIMIT))
+      .map(item => item.charAt(0).toUpperCase() + item.slice(1))
       .filter(item => item && (!FACT_SECTIONS.includes(key) || (item.match(/\d+(?:\.\d+)?/g) ?? []).every(n => known.has(Number(n)))))
       .filter(item => !facts || !contradicts(item, facts, checkIn))
       .slice(0, 3);

@@ -385,6 +385,37 @@ try {
   await point(page, page.locator('.plan-title'), 700);                            // "Thirty minutes of legs"
   await holdScene(readyStart, 19.6);
 
+  // AI report: a deeper read of the week. The model's writing time is cut from the video, like the download wait.
+  const reportStart = seconds();
+  await mark('Want to go deeper? The AI report reads the whole week, on this laptop.');
+  await tap(page, page.getByRole('link', { name: 'Open this week ›' }), { ms: 500, dwell: 150 }); // "Want to go deeper?"
+  await page.locator('#week').waitFor({ state: 'visible' });
+  await cue(reportStart, 1.1);
+  await tap(page, page.getByRole('link', { name: 'Open AI report ›' }), { ms: 500, dwell: 150 }); // "The AI report"
+  await page.locator('#report').waitFor({ state: 'visible' });
+  await cue(reportStart, 3.0);
+  await tap(page, page.getByRole('button', { name: 'Make my AI report' }), { ms: 500, dwell: 200 }); // "reads my whole week"
+  await holdScene(reportStart, 6.2);
+  await mark('', { cutStart: true });
+  await page.waitForFunction(() => !document.querySelector('#make-report').disabled, null, { timeout: 120000 });
+  if (await page.locator('#report-status').isVisible()) throw new Error(`RETAKE: the report failed: ${await page.locator('#report-status').innerText()}`);
+  if (!(await page.locator('#report-meta').innerText()).startsWith('Made on this device')) throw new Error('The report was not made on this device.');
+  await pause(400);
+  await mark('', { cutEnd: true });
+  const sectionsStart = seconds();
+  await mark('Overview, injury watch, direction and new exercises: written by AI; code removes medical claims.');
+  await cue(sectionsStart, 0.6);
+  await point(page, page.locator('#report-overview li').first(), 600);            // "how my week went"
+  await cue(sectionsStart, 2.4);
+  await tap(page, page.getByRole('tab', { name: 'Injury watch' }), { ms: 400, dwell: 100 }); // "what could get me hurt"
+  await cue(sectionsStart, 4.0);
+  await tap(page, page.getByRole('tab', { name: 'Direction' }), { ms: 400, dwell: 100 });    // "where to go next"
+  await cue(sectionsStart, 5.5);
+  await tap(page, page.getByRole('tab', { name: 'Try next' }), { ms: 400, dwell: 100 });     // "new moves to try"
+  await cue(sectionsStart, 9.3);
+  await point(page, page.locator('#report > p.secondary').first(), 700);          // "code strips out anything medical"
+  await holdScene(sectionsStart, 12.6);
+
   // Navigate the same page so Playwright keeps all scenes in one video.
   const cloudStart = seconds();
   await mark('No on-device model? Cloud stays off until you allow it. Then Firebase AI Logic uses Gemini, protected by App Check.');
