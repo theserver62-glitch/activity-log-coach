@@ -42,11 +42,11 @@ Hybrid inference needs an understandable boundary: users should see where their 
 
 ## What's next
 
-Add an offline app shell, export and import for local logs, and broader testing across Chrome-supported hardware. Improve brief wording within the existing recovery guard and make the first-run model setup easier to understand.
+Read heart rate and sleep from a watch instead of asking, show today's condition as a score, and add a Korean interface. Add an offline app shell, export and import for local logs, and broader testing across Chrome-supported hardware.
 
 ## Built during the hackathon
 
-All project code was written during **November 24–30, 2026** for #BuildHybridAI, including the app, AI integration, prompts, tests, and submission scripts.
+All project code was written during **November 24 – December 1, 2026** for #BuildHybridAI, including the app, AI integration, prompts, tests, and submission scripts.
 
 ## Pre-existing work
 
