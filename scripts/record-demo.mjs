@@ -236,7 +236,7 @@ try {
   await pause(500);
   const opening = seconds();
   await mark('I never knew how hard to train, so I built this.');
-  await holdScene(opening, 12.4);
+  await holdScene(opening, 9.0);
   await page.waitForFunction(() => /: (available|downloadable|downloading|unavailable)$/.test(document.querySelector('#device-status')?.textContent || ''));
   // textContent: the status sits inside the folded AI settings, where innerText is empty.
   const device = await page.locator('#device-status').textContent();
@@ -253,21 +253,21 @@ try {
     throw new Error('Gemini Nano is unavailable in this fresh Chrome profile. Enable browser eligibility outside the sandbox, then retry.');
   }
 
-  // Scenes follow the Markmont narration word timings (voice starts 0.3 s after each caption; cue offsets are seconds into the line).
+  // Scenes follow the calm Miguel narration word timings (12/1) (voice starts 0.3 s after each caption; cue offsets are seconds into the line).
   // Record: the sample week is already logged; This week shows what was trained and how hard.
   const logStart = seconds();
   await mark('It starts from my log: 7 days of training, and how hard.');
-  await cue(logStart, 0.2);
+  await cue(logStart, 0.0);
   await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "my log"
   await page.locator('#week').waitFor({ state: 'visible' });
-  await cue(logStart, 1.9);
+  await cue(logStart, 1.3);
   await point(page, page.locator('#week-strip .day.on').first(), 900);            // "Seven days of training"
-  await cue(logStart, 4.0);
+  await cue(logStart, 2.7);
   await point(page, page.locator('#week-strip .day.hard').last(), 700);           // "how hard"
-  await cue(logStart, 5.6);
+  await cue(logStart, 3.9);
   await tap(page, page.getByRole('link', { name: '‹ Today' }));
   await page.locator('.today-box').waitFor({ state: 'visible' });
-  await holdScene(logStart, 7.6);
+  await holdScene(logStart, 6.0);
 
   const localStart = seconds();
   await mark("A 10-second check-in → today's condition from code. Gemini Nano picks the exercises on this device.");
@@ -275,57 +275,57 @@ try {
   await drag(page, page.locator('#sleep'), 6);                                    // "Sleep"
   await drag(page, page.locator('#soreness'), 4);                                 // "soreness"
   await point(page, page.locator('#energy'), 600);                                // "energy" (Okay stays)
-  await cue(localStart, 4.9);
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "Boom: Go easy"
-  await cue(localStart, 8.7);
+  await cue(localStart, 6.0);
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "The verdict: Go easy"
+  await cue(localStart, 8.3);
   await point(page, page.locator('.fact.i-sleep'), 700);                          // "Six hours of sleep"
-  await cue(localStart, 10.5);
-  await point(page, page.locator('.fact.i-hard'), 600);                           // "I smashed legs yesterday"
+  await cue(localStart, 10.1);
+  await point(page, page.locator('.fact.i-hard'), 600);                           // "I trained legs hard yesterday"
   await planReady(page, 'Made on this device');
   await requireModelWording(page);
-  await cue(localStart, 16.3);
+  await cue(localStart, 15.3);
   await point(page, page.locator('.plan-title'), 700);                            // "picks my exercises"
-  await cue(localStart, 20.5);
+  await cue(localStart, 19.4);
   await point(page, page.locator('.brief-row.avoid dd'), 700);                    // "no heavy legs"
-  await holdScene(localStart, 23.0);
+  await holdScene(localStart, 21.8);
 
   // After training: the sheet opens prefilled from the plan; minutes and effort are corrected, then saved to This week.
   const weekStart = seconds();
   await mark("After training, I log what I actually did. This week shows what's still missing.");
   await tap(page, page.getByRole('button', { name: 'Log this workout' }), { ms: 700, dwell: 250 }); // "I log what I actually did"
   await page.locator('#log-sheet[open]').waitFor();
-  await cue(weekStart, 4.0);
+  await cue(weekStart, 2.6);
   await drag(page, page.locator('#log-minutes'), 25);                              // "The minutes"
-  await cue(weekStart, 6.0);
+  await cue(weekStart, 4.1);
   await drag(page, page.locator('#log-rpe'), 6);                                  // "how hard it really felt"
-  await cue(weekStart, 8.0);
+  await cue(weekStart, 5.0);
   await tap(page, page.getByRole('button', { name: 'Save to This week' }), { ms: 600, dwell: 250 });
   await page.locator('#undo-done').waitFor({ state: 'visible' });
-  await cue(weekStart, 9.3);
+  await cue(weekStart, 6.0);
   await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "this week shows"
   await page.locator('#week').waitFor({ state: 'visible' });
   if ((await page.locator('#workout-list .workout-item').count()) !== 4) throw new Error('The logged workout is missing from This week.');
-  await cue(weekStart, 11.6);
+  await cue(weekStart, 7.4);
   await point(page, page.locator('#week-next li').first(), 700);                  // "what's still missing"
   await point(page, page.locator('#week-next li.i-cardio'), 600);
-  await cue(weekStart, 14.6);
+  await cue(weekStart, 9.0);
   await tap(page, page.getByRole('link', { name: '‹ Today' }));                   // "tomorrow's plan picks up from there"
   await page.locator('.today-box').waitFor({ state: 'visible' });
-  await holdScene(weekStart, 16.9);
+  await holdScene(weekStart, 11.6);
 
   const offlineStart = seconds();
   await context.setOffline(true);
   await page.locator('#network-status').waitFor({ state: 'visible' });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await mark('No internet? It still plans: the model runs on this laptop.');
-  await cue(offlineStart, 1.9);
+  await cue(offlineStart, 0.0);
   await point(page, page.locator('#network-status'), 800);                        // "No internet?"
-  await cue(offlineStart, 2.7);
-  await tap(page, page.getByRole('button', { name: 'Edit check-in' }), { ms: 600, dwell: 200 });
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 600, dwell: 250 }); // "Still works!"
+  await cue(offlineStart, 0.5);
+  await tap(page, page.getByRole('button', { name: 'Edit check-in' }), { ms: 400, dwell: 100 });
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 400, dwell: 150 }); // "It still works"
   await planReady(page, 'Made on this device');
-  await point(page, page.locator('#generation-meta'), 800);                       // "lives right here on this laptop"
-  await holdScene(offlineStart, 11.0);
+  await point(page, page.locator('#generation-meta'), 800);                       // "so my check-in never leaves it"
+  await holdScene(offlineStart, 8.6);
   await context.setOffline(false);
   await page.locator('#network-status').waitFor({ state: 'hidden' });
   // Back at the top before the next line starts, so its first tap needs no scroll.
@@ -341,61 +341,61 @@ try {
   await tap(page, page.locator('#note-details > summary'), { ms: 500, dwell: 150 });
   await tap(page, page.getByLabel('Sore lower back'), { ms: 500, dwell: 200 });   // "I just tick a box"
   if (!(await page.getByLabel('Sore lower back').isChecked())) throw new Error('The note choice did not switch on.');
-  await cue(roughStart, 5.9);
+  await cue(roughStart, 4.7);
   await point(page, page.locator('.note-options'), 700);                          // "No typing at all"
-  await cue(roughStart, 11.4);
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 600, dwell: 300 }); // "Boom"
+  await cue(roughStart, 8.9);
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 600, dwell: 300 }); // "The verdict"
   if ((await page.locator('#condition-level').textContent()) !== 'Recover') throw new Error('Low energy did not give Recover.');
-  await cue(roughStart, 12.9);
+  await cue(roughStart, 9.9);
   await point(page, page.locator('#condition-level'), 600);                       // "Recover"
   await planReady(page, 'Made on this device');
   await point(page, page.locator('.plan-title'), 700);                            // "Rest, or an easy walk"
-  await holdScene(roughStart, 17.8);
+  await holdScene(roughStart, 15.0);
 
   // A great day once the sample week's hard leg day is gone: Ready to train, the third condition.
   const readyStart = seconds();
   await mark("Clear the sample week's hard leg day, then a great check-in → Ready to train.");
   await tap(page, page.getByRole('link', { name: 'Open this week ›' }), { ms: 500, dwell: 150 }); // "And a great day?"
   await page.locator('#week').waitFor({ state: 'visible' });
-  await cue(readyStart, 1.4);
+  await cue(readyStart, 0.9);
   await tap(page, page.getByRole('button', { name: 'Clear samples' }), { ms: 500, dwell: 150 }); // "I clear the sample week"
   if ((await page.locator('#workout-list .workout-item').count()) !== 1) throw new Error('Clearing samples did not keep only the logged workout.');
-  await cue(readyStart, 3.4);
+  await cue(readyStart, 2.6);
   await point(page, page.locator('#workout-list .workout-item').first(), 500);   // "so no hard session"
-  await cue(readyStart, 4.2);
+  await cue(readyStart, 3.4);
   await tap(page, page.getByRole('link', { name: '‹ Today' }), { ms: 500, dwell: 150 }); // "holds me back"
   await page.locator('#check-in').waitFor({ state: 'visible' });
   if (!(await page.locator('#note-details').evaluate(details => details.open))) await tap(page, page.locator('#note-details > summary'), { ms: 400, dwell: 100 });
   await tap(page, page.getByLabel('Sore lower back'), { ms: 400, dwell: 100 });
   if (await page.getByLabel('Sore lower back').isChecked()) throw new Error('The note choice did not switch off.');
-  await cue(readyStart, 6.2);
+  await cue(readyStart, 4.6);
   await drag(page, page.locator('#sleep'), 8);                                    // "Eight hours of sleep"
-  await cue(readyStart, 8.4);
+  await cue(readyStart, 6.3);
   await drag(page, page.locator('#soreness'), 0);                                 // "zero soreness"
-  await cue(readyStart, 10.2);
+  await cue(readyStart, 7.7);
   await drag(page, page.locator('#energy'), 2);                                   // "full energy"
-  await cue(readyStart, 11.8);
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "Boom"
+  await cue(readyStart, 9.2);
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "The verdict"
   if ((await page.locator('#condition-level').textContent()) !== 'Ready to train') throw new Error('A great check-in did not give Ready to train.');
-  await cue(readyStart, 13.3);
+  await cue(readyStart, 10.0);
   await point(page, page.locator('#condition-level'), 600);                       // "Ready to train!"
   await planReady(page, 'Made on this device');
   await requireModelWording(page);
-  await cue(readyStart, 15.0);
+  await cue(readyStart, 11.3);
   await point(page, page.locator('.plan-title'), 700);                            // "Thirty minutes of legs"
-  await holdScene(readyStart, 19.6);
+  await holdScene(readyStart, 16.0);
 
   // AI report: a deeper read of the week. The model's writing time is cut from the video, like the download wait.
   const reportStart = seconds();
   await mark('Want to go deeper? The AI report reads the whole week, on this laptop.');
   await tap(page, page.getByRole('link', { name: 'Open this week ›' }), { ms: 500, dwell: 150 }); // "Want to go deeper?"
   await page.locator('#week').waitFor({ state: 'visible' });
-  await cue(reportStart, 1.1);
+  await cue(reportStart, 0.6);
   await tap(page, page.getByRole('link', { name: 'Open AI report ›' }), { ms: 500, dwell: 150 }); // "The AI report"
   await page.locator('#report').waitFor({ state: 'visible' });
-  await cue(reportStart, 3.0);
+  await cue(reportStart, 2.0);
   await tap(page, page.getByRole('button', { name: 'Make my AI report' }), { ms: 500, dwell: 200 }); // "reads my whole week"
-  await holdScene(reportStart, 6.2);
+  await holdScene(reportStart, 5.4);
   await mark('', { cutStart: true });
   await page.waitForFunction(() => !document.querySelector('#make-report').disabled, null, { timeout: 120000 });
   if (await page.locator('#report-status').isVisible()) throw new Error(`RETAKE: the report failed: ${await page.locator('#report-status').innerText()}`);
@@ -406,15 +406,15 @@ try {
   await mark('Overview, injury watch, direction and new exercises: written by AI; code removes medical claims.');
   await cue(sectionsStart, 0.6);
   await point(page, page.locator('#report-overview li').first(), 600);            // "how my week went"
-  await cue(sectionsStart, 2.4);
+  await cue(sectionsStart, 2.2);
   await tap(page, page.getByRole('tab', { name: 'Injury watch' }), { ms: 400, dwell: 100 }); // "what could get me hurt"
-  await cue(sectionsStart, 4.0);
+  await cue(sectionsStart, 3.7);
   await tap(page, page.getByRole('tab', { name: 'Direction' }), { ms: 400, dwell: 100 });    // "where to go next"
-  await cue(sectionsStart, 5.5);
+  await cue(sectionsStart, 4.9);
   await tap(page, page.getByRole('tab', { name: 'Try next' }), { ms: 400, dwell: 100 });     // "new moves to try"
-  await cue(sectionsStart, 9.3);
-  await point(page, page.locator('#report > p.secondary').first(), 700);          // "code strips out anything medical"
-  await holdScene(sectionsStart, 12.6);
+  await cue(sectionsStart, 8.5);
+  await point(page, page.locator('#report > p.secondary').first(), 700);          // "code removes anything medical"
+  await holdScene(sectionsStart, 11.7);
 
   // Navigate the same page so Playwright keeps all scenes in one video.
   const cloudStart = seconds();
@@ -424,26 +424,26 @@ try {
   await page.goto(cloudUrl.href, { waitUntil: 'domcontentloaded' });
   await page.mouse.move(pointer.x, pointer.y);
   await status(page, 'unavailable');
-  await cue(cloudStart, 1.6);
+  await cue(cloudStart, 1.0);
   await tap(page, page.locator('#ai-settings > summary'), { ms: 800, dwell: 250 }); // "in your browser?"
-  await cue(cloudStart, 3.6);
+  await cue(cloudStart, 2.6);
   await point(page, page.locator('.toggle-track'), 600);                          // "Cloud stays off until you say yes"
-  await cue(cloudStart, 7.0);
+  await cue(cloudStart, 4.7);
   await tap(page, page.locator('.toggle-track'), { ms: 200, dwell: 150 });        // "Flip it on"
   if (!(await page.locator('#allow-cloud').isChecked())) throw new Error('Cloud fallback did not switch on.');
   await pause(600);
   await tap(page, page.locator('#ai-settings > summary'), { ms: 600, dwell: 200 });
   await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 700, dwell: 300 }); // "Firebase AI Logic sends it"
   await planReady(page, 'Made in the cloud');
-  await cue(cloudStart, 12.4);
+  await cue(cloudStart, 9.6);
   await point(page, page.locator('#generation-meta'), 800);                       // "to Gemini in the cloud"
-  await holdScene(cloudStart, 16.9);
+  await holdScene(cloudStart, 13.5);
 
   const endStart = seconds();
   await mark('On-device first. Cloud only with your consent.');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await slide(page, 1180, 640, 900);
-  await holdScene(endStart, 4.6);
+  await holdScene(endStart, 4.0);
   await mark('', { end: true });
   completed = true;
 } catch (error) {

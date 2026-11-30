@@ -8,6 +8,8 @@ I had no objective way to judge my condition, so I never knew how to plan a work
 
 Activity Log Coach reads your last 7 days and today's sleep, soreness, energy, and optional notes picked from a list, then plans today: **Today**, **Avoid**, **Meal**, and a short explanation. The Today screen asks how you feel, then shows **Today's condition** (Recover, Go easy, or Ready to train) with each reason checked against the same thresholds every day, and the plan in the same place, with what it was based on and where it was made. After training, **Log this workout** opens a sheet prefilled from the plan to confirm the minutes and effort actually done, and **This week** shows strength days and cardio minutes against WHO targets, which areas are untrained, and the next step. It opens with labeled sample workouts, including yesterday's RPE 9 squats, so the recovery decision is easy to inspect.
 
+**AI report** (from This week) is where the model goes deeper: it reads the whole week and writes four sections, **Overview**, **Injury watch** (where strain tends to come from in the exercises you logged, with one form or load cue each), **Direction** for the next 7 days, and **Try next** (exercises you have not logged, for areas you skipped). Code computes the week's facts first and removes medical claims, numbers that are not in your data, and claims your log does not support, such as back-to-back hard days that did not happen. It is not medical advice.
+
 The app tries on-device AI first. A downloaded Gemini Nano model can write another brief while the already-open page is offline. If local AI is unavailable, the user can explicitly allow cloud fallback. Each result reports where it was generated and how long it took. Offline reloads are not supported; the app and model must be loaded first.
 
 ## How we built it
@@ -22,7 +24,7 @@ Cloud fallback is a consent toggle, off by default. There are no accounts or ana
 
 ## Challenges we ran into
 
-**Small-model consistency:** Prompt wording alone did not keep every brief within the recovery rules. Moving facts and permitted training choices into code made the boundary testable while preserving model-written wording.
+**Small-model consistency:** Prompt wording alone did not keep every brief within the recovery rules. Moving facts and permitted training choices into code made the boundary testable while preserving model-written wording. That left the daily plan mostly to code, so the AI report gives the model the open-ended part: analysis, risk cues and new exercises, with code checking facts instead of choosing words. We also tried a one-line coach note on the plan; in 9 real Nano runs only 4 passed the fact check and most were generic, so we left it out.
 
 **First-run latency:** The first brief after a page load took about 10 seconds. We added a best-effort idle warm-up and a delayed explanation of the wait. Warm-up does not automatically download a model or guarantee that the first request is fast.
 
@@ -32,7 +34,7 @@ Cloud fallback is a consent toggle, off by default. There are no accounts or ana
 
 In real-app checks, on-device briefs took about **2.6–2.9 seconds**, and cloud fallback took about **4.8 seconds** with `inferenceSource: "in_cloud"`. These are observed runs, not performance guarantees; the first-run delay above still matters.
 
-With energy Low and Sore lower back picked, the verdict dropped to Recover and Gemini Nano planned rest or an easy 15–20 min walk, still avoiding yesterday's hard legs. With the sample week cleared and a great check-in (8 h sleep, soreness 0, energy High), it reached Ready to train with 30 minutes of normal leg training. **103 unit tests pass**, covering recovery, the week summary, parsing, consent, source reporting, storage, loading states, and SDK routing with simulated boundaries.
+With energy Low and Sore lower back picked, the verdict dropped to Recover and Gemini Nano planned rest or an easy 15–20 min walk, still avoiding yesterday's hard legs. With the sample week cleared and a great check-in (8 h sleep, soreness 0, energy High), it reached Ready to train with 30 minutes of normal leg training. **106 unit tests pass**, covering recovery, the week summary, parsing, consent, source reporting, storage, loading states, and SDK routing with simulated boundaries.
 
 ## What we learned
 
