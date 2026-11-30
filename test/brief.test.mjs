@@ -406,3 +406,18 @@ test('demo Ready scene: samples cleared, a great check-in is Ready to train for 
   assert.match(buildPrompt(logged, great, day), /"area":"legs"/);
   assert.equal(recoveryFacts([...sampleWorkouts(new Date(`${day}T12:00:00`)), ...logged], great, day).readiness, 'moderate');
 });
+
+test('a real Nano reply with the RPE before the exercises is reordered and kept; an out-of-range RPE is still replaced', async () => {
+  const { sampleWorkouts } = await import('../src/store.js');
+  const day = '2026-12-01';
+  const week = sampleWorkouts(new Date(`${day}T12:00:00`));
+  const facts = recoveryFacts(week, { date: day, sleep: 6, soreness: 4, energy: 'okay', notes: [] }, day);
+  const reply = today => JSON.stringify({ today, avoid: 'Skip hard legs — squats 5×5 heavy at RPE 9 yesterday.',
+    meal: 'Chicken salad sandwich — protein and carbs to refuel.', why: 'Recent hard training needs recovery. Keep the effort manageable today.' });
+  const kept = parseBrief(reply('20 min easy upper pull training, RPE 5: band rows and light dumbbell rows.'), facts, day);
+  assert.equal(kept.today, '20 min easy upper pull training: band rows and light dumbbell rows, RPE 5.');
+  assert.equal(kept.adjusted, undefined);
+  const replaced = parseBrief(reply('20 min easy upper pull training, RPE 9: band rows and light dumbbell rows.'), facts, day);
+  assert.equal(replaced.adjusted, true);
+  assert.doesNotMatch(replaced.today, /RPE 9/);
+});

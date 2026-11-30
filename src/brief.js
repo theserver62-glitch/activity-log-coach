@@ -306,8 +306,16 @@ export function plannedWorkout(todayText, facts, today = localDate()) {
   };
 }
 
+// Small models sometimes put the RPE before the exercises ("20 min easy upper pull training, RPE 5: band rows and …").
+// Move it to the end so one format is validated and shown; the values are still checked by validToday.
+function rpeLast(text) {
+  return typeof text === 'string' ? text.replace(/^(.+?),\s*(RPE\s*\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?)\s*:\s*(.+?)\.?$/i, '$1: $3, $2.') : text;
+}
+
 export function checkBrief(brief, facts, today = localDate()) {
   const checked = { ...brief };
+  const moved = rpeLast(checked.today);
+  if (moved !== checked.today && validToday(moved, facts)) checked.today = moved;
   for (const [key, options] of Object.entries(coachingWording(facts, today))) {
     // Mere area-word matching would accept "legs are fine; do heavy squats".
     // Avoid/Why stay approved-only; Today must match the bounded exercise plan.

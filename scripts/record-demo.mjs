@@ -180,7 +180,8 @@ async function requireModelWording(page) {
 
 try {
   context = await chromium.launchPersistentContext(tmpProfileDir, {
-    channel: 'chrome', headless: false,
+    // DEMO_HEADLESS=1 records without a window (Gemini Nano runs in headless Chrome too).
+    channel: 'chrome', headless: process.env.DEMO_HEADLESS === '1',
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1,
     args: ['--force-device-scale-factor=1'],
@@ -354,24 +355,24 @@ try {
   // A great day once the sample week's hard leg day is gone: Ready to train, the third condition.
   const readyStart = seconds();
   await mark("Clear the sample week's hard leg day, then a great check-in → Ready to train.");
-  await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "And a great day?"
+  await tap(page, page.getByRole('link', { name: 'Open this week ›' }), { ms: 500, dwell: 150 }); // "And a great day?"
   await page.locator('#week').waitFor({ state: 'visible' });
   await cue(readyStart, 1.4);
-  await tap(page, page.getByRole('button', { name: 'Clear samples' }), { ms: 600, dwell: 250 }); // "I clear the sample week"
+  await tap(page, page.getByRole('button', { name: 'Clear samples' }), { ms: 500, dwell: 150 }); // "I clear the sample week"
   if ((await page.locator('#workout-list .workout-item').count()) !== 1) throw new Error('Clearing samples did not keep only the logged workout.');
-  await cue(readyStart, 3.9);
-  await point(page, page.locator('#workout-list .workout-item').first(), 700);   // "so no hard session"
-  await cue(readyStart, 4.9);
-  await tap(page, page.getByRole('link', { name: '‹ Today' }));                   // "holds me back"
+  await cue(readyStart, 3.4);
+  await point(page, page.locator('#workout-list .workout-item').first(), 500);   // "so no hard session"
+  await cue(readyStart, 4.2);
+  await tap(page, page.getByRole('link', { name: '‹ Today' }), { ms: 500, dwell: 150 }); // "holds me back"
   await page.locator('#check-in').waitFor({ state: 'visible' });
   if (!(await page.locator('#note-details').evaluate(details => details.open))) await tap(page, page.locator('#note-details > summary'), { ms: 400, dwell: 100 });
-  await tap(page, page.getByLabel('Sore lower back'), { ms: 450, dwell: 100 });
+  await tap(page, page.getByLabel('Sore lower back'), { ms: 400, dwell: 100 });
   if (await page.getByLabel('Sore lower back').isChecked()) throw new Error('The note choice did not switch off.');
-  await cue(readyStart, 6.9);
+  await cue(readyStart, 6.2);
   await drag(page, page.locator('#sleep'), 8);                                    // "Eight hours of sleep"
-  await cue(readyStart, 8.7);
+  await cue(readyStart, 8.4);
   await drag(page, page.locator('#soreness'), 0);                                 // "zero soreness"
-  await cue(readyStart, 10.5);
+  await cue(readyStart, 10.2);
   await drag(page, page.locator('#energy'), 2);                                   // "full energy"
   await cue(readyStart, 11.8);
   await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "Boom"
@@ -379,6 +380,7 @@ try {
   await cue(readyStart, 13.3);
   await point(page, page.locator('#condition-level'), 600);                       // "Ready to train!"
   await planReady(page, 'Made on this device');
+  await requireModelWording(page);
   await cue(readyStart, 15.0);
   await point(page, page.locator('.plan-title'), 700);                            // "Thirty minutes of legs"
   await holdScene(readyStart, 19.6);
