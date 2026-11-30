@@ -126,21 +126,23 @@ async function tap(page, locator, { ms = 750, dwell = 350 } = {}) {
   await pause(250);
 }
 // Drag a range thumb to a value, slowly, the way a person sets it.
-async function drag(page, slider, value) {
+async function drag(page, slider, value, { settleMs = 450, glideMs = 600 } = {}) {
   await reveal(page, slider);
   const box = await slider.boundingBox();
   const { min, max, now } = await slider.evaluate(node => ({ min: Number(node.min), max: Number(node.max), now: Number(node.value) }));
   const x = v => box.x + 12 + (box.width - 24) * (v - min) / (max - min);
   const y = box.y + box.height / 2;
-  await glide(page, x(now), y, 450);
-  await pause(150);
+  await glide(page, x(now), y, settleMs);
+  await pause(settleMs < 450 ? 80 : 150);
   await page.mouse.down();
-  await glide(page, x(value), y, 600);
+  await glide(page, x(value), y, glideMs);
   await page.mouse.up();
   const got = await slider.evaluate(node => Number(node.value));
   if (got !== value) throw new Error(`Slider ended at ${got}, expected ${value}.`);
   await pause(150);
 }
+// Quicker hand for scenes whose lines move fast.
+const FAST = { settleMs: 260, glideMs: 380 };
 // The app has two views and folded panels; reach a control the way a person would.
 async function show(page, selector) {
   const target = page.locator(selector);
@@ -295,21 +297,21 @@ try {
   await tap(page, page.getByRole('button', { name: 'Log this workout' }), { ms: 700, dwell: 250 }); // "I log what I actually did"
   await page.locator('#log-sheet[open]').waitFor();
   await cue(weekStart, 2.6);
-  await drag(page, page.locator('#log-minutes'), 25);                              // "The minutes"
-  await cue(weekStart, 4.1);
-  await drag(page, page.locator('#log-rpe'), 6);                                  // "how hard it really felt"
+  await drag(page, page.locator('#log-minutes'), 25, FAST);                              // "The minutes"
+  await cue(weekStart, 3.9);
+  await drag(page, page.locator('#log-rpe'), 6, FAST);                                  // "how hard it really felt"
   await cue(weekStart, 5.0);
-  await tap(page, page.getByRole('button', { name: 'Save to This week' }), { ms: 600, dwell: 250 });
+  await tap(page, page.getByRole('button', { name: 'Save to This week' }), { ms: 400, dwell: 150 });
   await page.locator('#undo-done').waitFor({ state: 'visible' });
   await cue(weekStart, 6.0);
-  await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "this week shows"
+  await tap(page, page.getByRole('link', { name: 'Open this week ›' }), { ms: 400, dwell: 100 });          // "this week shows"
   await page.locator('#week').waitFor({ state: 'visible' });
   if ((await page.locator('#workout-list .workout-item').count()) !== 4) throw new Error('The logged workout is missing from This week.');
-  await cue(weekStart, 7.4);
+  await cue(weekStart, 7.0);
   await point(page, page.locator('#week-next li').first(), 700);                  // "what's still missing"
   await point(page, page.locator('#week-next li.i-cardio'), 600);
-  await cue(weekStart, 9.0);
-  await tap(page, page.getByRole('link', { name: '‹ Today' }));                   // "tomorrow's plan picks up from there"
+  await cue(weekStart, 8.9);
+  await tap(page, page.getByRole('link', { name: '‹ Today' }), { ms: 400, dwell: 100 });                   // "tomorrow's plan picks up from there"
   await page.locator('.today-box').waitFor({ state: 'visible' });
   await holdScene(weekStart, 11.6);
 
@@ -351,33 +353,35 @@ try {
   await planReady(page, 'Made on this device');
   await point(page, page.locator('.plan-title'), 700);                            // "Rest, or an easy walk"
   await holdScene(roughStart, 15.0);
+  await page.locator('#open-week').evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  await pause(700);
 
   // A great day once the sample week's hard leg day is gone: Ready to train, the third condition.
   const readyStart = seconds();
   await mark("Clear the sample week's hard leg day, then a great check-in → Ready to train.");
-  await tap(page, page.getByRole('link', { name: 'Open this week ›' }), { ms: 500, dwell: 150 }); // "And a great day?"
+  await tap(page, page.getByRole('link', { name: 'Open this week ›' }), { ms: 400, dwell: 100 }); // "And a great day?"
   await page.locator('#week').waitFor({ state: 'visible' });
   await cue(readyStart, 0.9);
-  await tap(page, page.getByRole('button', { name: 'Clear samples' }), { ms: 500, dwell: 150 }); // "I clear the sample week"
+  await tap(page, page.getByRole('button', { name: 'Clear samples' }), { ms: 400, dwell: 100 }); // "I clear the sample week"
   if ((await page.locator('#workout-list .workout-item').count()) !== 1) throw new Error('Clearing samples did not keep only the logged workout.');
   await cue(readyStart, 2.6);
   await point(page, page.locator('#workout-list .workout-item').first(), 500);   // "so no hard session"
   await cue(readyStart, 3.4);
-  await tap(page, page.getByRole('link', { name: '‹ Today' }), { ms: 500, dwell: 150 }); // "holds me back"
+  await tap(page, page.getByRole('link', { name: '‹ Today' }), { ms: 400, dwell: 100 }); // "holds me back"
   await page.locator('#check-in').waitFor({ state: 'visible' });
   if (!(await page.locator('#note-details').evaluate(details => details.open))) await tap(page, page.locator('#note-details > summary'), { ms: 400, dwell: 100 });
-  await tap(page, page.getByLabel('Sore lower back'), { ms: 400, dwell: 100 });
+  await tap(page, page.getByLabel('Sore lower back'), { ms: 350, dwell: 80 });
   if (await page.getByLabel('Sore lower back').isChecked()) throw new Error('The note choice did not switch off.');
-  await cue(readyStart, 4.6);
-  await drag(page, page.locator('#sleep'), 8);                                    // "Eight hours of sleep"
-  await cue(readyStart, 6.3);
-  await drag(page, page.locator('#soreness'), 0);                                 // "zero soreness"
-  await cue(readyStart, 7.7);
-  await drag(page, page.locator('#energy'), 2);                                   // "full energy"
-  await cue(readyStart, 9.2);
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "The verdict"
+  await cue(readyStart, 4.9);
+  await drag(page, page.locator('#sleep'), 8, FAST);                                    // "Eight hours of sleep"
+  await cue(readyStart, 6.6);
+  await drag(page, page.locator('#soreness'), 0, FAST);                                 // "zero soreness"
+  await cue(readyStart, 8.1);
+  await drag(page, page.locator('#energy'), 2, FAST);                                   // "full energy"
+  await cue(readyStart, 9.4);
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 400, dwell: 150 }); // "The verdict"
   if ((await page.locator('#condition-level').textContent()) !== 'Ready to train') throw new Error('A great check-in did not give Ready to train.');
-  await cue(readyStart, 10.0);
+  await cue(readyStart, 10.3);
   await point(page, page.locator('#condition-level'), 600);                       // "Ready to train!"
   await planReady(page, 'Made on this device');
   await requireModelWording(page);
