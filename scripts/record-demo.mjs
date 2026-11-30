@@ -54,8 +54,15 @@ async function installPointer(page) {
       const dot = document.createElement('div');
       dot.id = 'demo-pointer';
       dot.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2.5l6.5 18 2.6-7.4 7.4-2.6z" fill="#1A1D20" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-      Object.assign(dot.style, { position: 'fixed', left: '0', top: '0', zIndex: '2147483647', pointerEvents: 'none', transform: 'translate(-100px, -100px)' });
+      // A manual popover sits in the top layer; re-showing it after a dialog opens keeps it above the modal sheet.
+      dot.setAttribute('popover', 'manual');
+      Object.assign(dot.style, { position: 'fixed', inset: 'auto', left: '0', top: '0', margin: '0', padding: '0', border: '0', background: 'transparent',
+        overflow: 'visible', width: '26px', height: '26px', zIndex: '2147483647', pointerEvents: 'none', transform: 'translate(-100px, -100px)' });
       document.documentElement.append(dot);
+      dot.showPopover();
+      new MutationObserver(records => {
+        if (records.some(r => r.target.tagName === 'DIALOG' && r.target.open)) { dot.hidePopover(); dot.showPopover(); }
+      }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
       const place = (x, y) => { dot.style.transform = `translate(${x - 4}px, ${y - 3}px)`; };
       addEventListener('mousemove', event => { dot.style.transition = 'none'; place(event.clientX, event.clientY); }, true);
       // One call moves the drawn pointer; the compositor animates it even while the page is busy.
@@ -64,7 +71,7 @@ async function installPointer(page) {
         const ring = document.createElement('div');
         Object.assign(ring.style, { position: 'fixed', left: `${event.clientX - 18}px`, top: `${event.clientY - 18}px`, width: '36px', height: '36px', borderRadius: '50%',
           border: '3px solid #1A1D20', pointerEvents: 'none', zIndex: '2147483646', transition: 'transform .45s ease-out, opacity .45s ease-out' });
-        document.documentElement.append(ring);
+        (document.querySelector('dialog[open]') ?? document.documentElement).append(ring);
         requestAnimationFrame(() => { ring.style.transform = 'scale(1.7)'; ring.style.opacity = '0'; });
         setTimeout(() => ring.remove(), 500);
       }, true);
@@ -207,8 +214,8 @@ try {
   await page.mouse.move(pointer.x, pointer.y);
   await pause(500);
   const opening = seconds();
-  await mark('I had no objective way to judge my condition, so I never knew how to plan a workout.');
-  await holdScene(opening, 6);
+  await mark('I never knew how hard to train, so I built this.');
+  await holdScene(opening, 12.4);
   await page.waitForFunction(() => /: (available|downloadable|downloading|unavailable)$/.test(document.querySelector('#device-status')?.textContent || ''));
   // textContent: the status sits inside the folded AI settings, where innerText is empty.
   const device = await page.locator('#device-status').textContent();
@@ -225,97 +232,103 @@ try {
     throw new Error('Gemini Nano is unavailable in this fresh Chrome profile. Enable browser eligibility outside the sandbox, then retry.');
   }
 
+  // Scenes follow the Markmont narration word timings (voice starts 0.3 s after each caption; cue offsets are seconds into the line).
   // Record: the sample week is already logged; This week shows what was trained and how hard.
   const logStart = seconds();
-  await mark('It starts from your log: what you trained in the last 7 days, and how hard.');
-  await cue(logStart, 0.4);
-  await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "This week shows"
+  await mark('It starts from my log: 7 days of training, and how hard.');
+  await cue(logStart, 0.2);
+  await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "my log"
   await page.locator('#week').waitFor({ state: 'visible' });
-  await cue(logStart, 3.0);
-  await point(page, page.locator('#week-strip .day.on').first(), 900);            // "what you trained"
-  await cue(logStart, 4.4);
-  await point(page, page.locator('#week-strip .day.hard').last(), 700);           // "and how hard"
+  await cue(logStart, 1.9);
+  await point(page, page.locator('#week-strip .day.on').first(), 900);            // "Seven days of training"
+  await cue(logStart, 4.0);
+  await point(page, page.locator('#week-strip .day.hard').last(), 700);           // "how hard"
   await cue(logStart, 5.6);
   await tap(page, page.getByRole('link', { name: '‹ Today' }));
   await page.locator('.today-box').waitFor({ state: 'visible' });
-  await holdScene(logStart, 8);
+  await holdScene(logStart, 7.6);
 
   const localStart = seconds();
-  await mark("Check in. Code turns it into today's condition with reasons, then Gemini Nano writes the plan on this device.");
-  await cue(localStart, 0.2);
-  await drag(page, page.locator('#sleep'), 6);                                    // "sleep"
+  await mark("A 10-second check-in → today's condition, then Gemini Nano writes the plan on this device.");
+  await cue(localStart, 2.0);
+  await drag(page, page.locator('#sleep'), 6);                                    // "Sleep"
   await drag(page, page.locator('#soreness'), 4);                                 // "soreness"
   await point(page, page.locator('#energy'), 600);                                // "energy" (Okay stays)
-  await cue(localStart, 4.0);
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { dwell: 500 }); // condition shows on "here, Go easy"
-  await cue(localStart, 8.0);
-  await point(page, page.locator('.fact.i-sleep'), 700);                          // "six hours of sleep"
-  await cue(localStart, 9.7);
-  await point(page, page.locator('.fact.i-hard'), 600);                           // "legs trained hard yesterday"
+  await cue(localStart, 4.9);
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 500, dwell: 200 }); // "Boom: Go easy"
+  await cue(localStart, 8.7);
+  await point(page, page.locator('.fact.i-sleep'), 700);                          // "Six hours of sleep"
+  await cue(localStart, 10.5);
+  await point(page, page.locator('.fact.i-hard'), 600);                           // "I smashed legs yesterday"
   await planReady(page, 'Made on this device');
-  await cue(localStart, 14.3);
-  await point(page, page.locator('.plan-title'), 800);                            // "writes today's plan"
-  await cue(localStart, 17.0);
-  await point(page, page.locator('.brief-row.avoid dd'), 700);                    // "no hard legs"
-  await holdScene(localStart, 19.8);
+  await cue(localStart, 15.6);
+  await point(page, page.locator('.plan-title'), 700);                            // "writes my plan"
+  await cue(localStart, 18.6);
+  await point(page, page.locator('.brief-row.avoid dd'), 700);                    // "no heavy legs"
+  await holdScene(localStart, 21.2);
 
-  // Close the loop: the plan becomes a log entry, and This week shows where the week goes next.
+  // After training: the sheet opens prefilled from the plan; minutes and effort are corrected, then saved to This week.
   const weekStart = seconds();
-  await mark("Did it? One tap logs it. This week shows what's still missing, and that log shapes tomorrow's plan.");
-  await tap(page, page.getByRole('button', { name: 'I did this workout' }), { ms: 600, dwell: 250 }); // "One tap logs it"
+  await mark("After training, I log what I actually did. This week shows what's still missing.");
+  await tap(page, page.getByRole('button', { name: 'Log this workout' }), { ms: 700, dwell: 250 }); // "I log what I actually did"
+  await page.locator('#log-sheet[open]').waitFor();
+  await cue(weekStart, 4.0);
+  await drag(page, page.locator('#log-minutes'), 25);                              // "The minutes"
+  await cue(weekStart, 6.0);
+  await drag(page, page.locator('#log-rpe'), 6);                                  // "how hard it really felt"
+  await cue(weekStart, 8.0);
+  await tap(page, page.getByRole('button', { name: 'Save to This week' }), { ms: 600, dwell: 250 });
   await page.locator('#undo-done').waitFor({ state: 'visible' });
-  await cue(weekStart, 1.4);
-  await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "This week now shows"
+  await cue(weekStart, 9.3);
+  await tap(page, page.getByRole('link', { name: 'Open this week ›' }));          // "this week shows"
   await page.locator('#week').waitFor({ state: 'visible' });
   if ((await page.locator('#workout-list .workout-item').count()) !== 4) throw new Error('The logged workout is missing from This week.');
-  await cue(weekStart, 3.6);
-  await point(page, page.locator('#week-next li').first(), 700);                  // "core"
-  await point(page, page.locator('#week-next li.i-cardio'), 600);                 // "and more cardio"
-  await cue(weekStart, 7.3);
-  await tap(page, page.getByRole('link', { name: '‹ Today' }));
+  await cue(weekStart, 11.6);
+  await point(page, page.locator('#week-next li').first(), 700);                  // "what's still missing"
+  await point(page, page.locator('#week-next li.i-cardio'), 600);
+  await cue(weekStart, 14.6);
+  await tap(page, page.getByRole('link', { name: '‹ Today' }));                   // "tomorrow's plan picks up from there"
   await page.locator('.today-box').waitFor({ state: 'visible' });
-  await holdScene(weekStart, 8.8);
+  await holdScene(weekStart, 16.9);
 
   const offlineStart = seconds();
   await context.setOffline(true);
   await page.locator('#network-status').waitFor({ state: 'visible' });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
-  await mark('Your data stays on this device. Offline, it still plans: the model is already here.');
-  await cue(offlineStart, 2.4);
-  await point(page, page.locator('#network-status'), 800);                        // "with no internet"
-  await cue(offlineStart, 3.5);
-  await tap(page, page.getByRole('button', { name: 'Edit check-in' }), { ms: 700, dwell: 250 });
-  await cue(offlineStart, 4.5);
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 600, dwell: 300 }); // "it still plans"
+  await mark('No internet? It still plans: the model runs on this laptop.');
+  await cue(offlineStart, 1.9);
+  await point(page, page.locator('#network-status'), 800);                        // "No internet?"
+  await cue(offlineStart, 2.7);
+  await tap(page, page.getByRole('button', { name: 'Edit check-in' }), { ms: 600, dwell: 200 });
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 600, dwell: 250 }); // "Still works!"
   await planReady(page, 'Made on this device');
-  await point(page, page.locator('#generation-meta'), 800);                       // "the model is already here"
-  await holdScene(offlineStart, 9);
+  await point(page, page.locator('#generation-meta'), 800);                       // "lives right here on this laptop"
+  await holdScene(offlineStart, 11.0);
   await context.setOffline(false);
   await page.locator('#network-status').waitFor({ state: 'hidden' });
   // Back at the top before the next line starts, so its first tap needs no scroll.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await pause(700);
 
-  // A rough day: energy low and a note picked from the list, never typed. The verdict drops to Recover,
-  // the second of the three conditions. Cues follow the ElevenLabs word timings at 1.1x; this line's voice starts 0.6 s late.
+  // A rough day: energy low and a note picked from the list, never typed. Recover, the second of the three conditions.
   const roughStart = seconds();
-  await mark('Rough day? Recover. Notes are choices, never typed: nothing you write reaches the AI.');
+  await mark('Rough day? Recover. Notes are checkboxes, never typed: nothing you write reaches the AI.');
   await tap(page, page.getByRole('button', { name: 'Edit check-in' }), { ms: 600, dwell: 200 }); // "Rough day?"
-  await cue(roughStart, 1.0);
+  await cue(roughStart, 0.6);
   await drag(page, page.locator('#energy'), 0);                                   // "Energy low"
   await tap(page, page.locator('#note-details > summary'), { ms: 500, dwell: 150 });
-  await tap(page, page.getByLabel('Sore lower back'), { ms: 500, dwell: 200 });   // "a sore lower back"
+  await tap(page, page.getByLabel('Sore lower back'), { ms: 500, dwell: 200 });   // "I just tick a box"
   if (!(await page.getByLabel('Sore lower back').isChecked())) throw new Error('The note choice did not switch on.');
-  await cue(roughStart, 5.2);
-  await point(page, page.locator('.note-options'), 700);                          // "never typed"
-  await cue(roughStart, 7.6);
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 600, dwell: 300 });
+  await cue(roughStart, 5.9);
+  await point(page, page.locator('.note-options'), 700);                          // "No typing at all"
+  await cue(roughStart, 11.4);
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 600, dwell: 300 }); // "Boom"
   if ((await page.locator('#condition-level').textContent()) !== 'Recover') throw new Error('Low energy did not give Recover.');
-  await cue(roughStart, 10.6);
-  await point(page, page.locator('#condition-level'), 600);                       // "drops to Recover"
+  await cue(roughStart, 12.9);
+  await point(page, page.locator('#condition-level'), 600);                       // "Recover"
   await planReady(page, 'Made on this device');
-  await point(page, page.locator('.plan-title'), 700);                            // "rest, or an easy walk"
-  await holdScene(roughStart, 15.0);
+  await point(page, page.locator('.plan-title'), 700);                            // "Rest, or an easy walk"
+  await holdScene(roughStart, 17.8);
 
   // Navigate the same page so Playwright keeps all scenes in one video.
   const cloudStart = seconds();
@@ -325,26 +338,26 @@ try {
   await page.goto(cloudUrl.href, { waitUntil: 'domcontentloaded' });
   await page.mouse.move(pointer.x, pointer.y);
   await status(page, 'unavailable');
-  await cue(cloudStart, 2.0);
-  await tap(page, page.locator('#ai-settings > summary'), { ms: 800, dwell: 250 }); // "Here, that's simulated"
-  await cue(cloudStart, 3.4);
-  await point(page, page.locator('.toggle-track'), 600);                          // "Cloud stays off until you allow it"
-  await cue(cloudStart, 5.4);
-  await tap(page, page.locator('.toggle-track'), { ms: 200, dwell: 150 });        // "Once you do"
+  await cue(cloudStart, 1.6);
+  await tap(page, page.locator('#ai-settings > summary'), { ms: 800, dwell: 250 }); // "in your browser?"
+  await cue(cloudStart, 3.6);
+  await point(page, page.locator('.toggle-track'), 600);                          // "Cloud stays off until you say yes"
+  await cue(cloudStart, 7.0);
+  await tap(page, page.locator('.toggle-track'), { ms: 200, dwell: 150 });        // "Flip it on"
   if (!(await page.locator('#allow-cloud').isChecked())) throw new Error('Cloud fallback did not switch on.');
   await pause(600);
   await tap(page, page.locator('#ai-settings > summary'), { ms: 600, dwell: 200 });
-  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 700, dwell: 300 }); // "Firebase AI Logic sends the request"
+  await tap(page, page.getByRole('button', { name: "See today's plan" }), { ms: 700, dwell: 300 }); // "Firebase AI Logic sends it"
   await planReady(page, 'Made in the cloud');
-  await cue(cloudStart, 10.5);
-  await point(page, page.locator('#generation-meta'), 800);                       // "the plan says it was made in the cloud"
-  await holdScene(cloudStart, 14.4);
+  await cue(cloudStart, 12.4);
+  await point(page, page.locator('#generation-meta'), 800);                       // "to Gemini in the cloud"
+  await holdScene(cloudStart, 16.9);
 
   const endStart = seconds();
-  await mark('Record, analyze, recommend. On-device first, cloud only with your consent.');
+  await mark('On-device first. Cloud only with your consent.');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await slide(page, 1180, 640, 900);
-  await holdScene(endStart, 6);
+  await holdScene(endStart, 4.6);
   await mark('', { end: true });
   completed = true;
 } catch (error) {
