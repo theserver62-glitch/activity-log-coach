@@ -4,7 +4,7 @@ An English, single-screen web app for Google's **#BuildHybridAI** hackathon. You
 
 Live demo: https://theserver62-glitch.github.io/activity-log-coach/
 
-Demo video: https://youtu.be/rqX6YVdSDjE
+Demo video: https://youtu.be/gi4d92FCSLs
 
 The live address is the publication target; it will be available after the Pages deployment. The Devpost story is in [DEVPOST.md](DEVPOST.md). Submission deadline: **November 30, 2026, 2:00 PM PT**.
 
